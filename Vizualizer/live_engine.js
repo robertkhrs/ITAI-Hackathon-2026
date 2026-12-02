@@ -9,7 +9,7 @@
   const index = items => Object.fromEntries(items.map(item => [item.id, item]));
 
   const demoRouter = {
-    name: "Demo Dijkstra · заменяемый адаптер",
+    name: "Demo Dijkstra · replaceable adapter",
     path({caseData, source, target, closed}) {
       const outgoing = {};
       for (const edge of caseData.edges) (outgoing[edge.from] ||= []).push(edge);
@@ -40,23 +40,23 @@
 
   class LiveSimulation {
     constructor(caseData, solution, router = demoRouter) {
-      if (!caseData || caseData.version !== 2 || !Array.isArray(caseData.edges) || !Array.isArray(caseData.stations) || !Array.isArray(caseData.trucks) || !Number.isFinite(caseData.deadline_minutes) || caseData.deadline_minutes <= 0) throw Error("Ожидается корректный Case v2.");
+      if (!caseData || caseData.version !== 2 || !Array.isArray(caseData.edges) || !Array.isArray(caseData.stations) || !Array.isArray(caseData.trucks) || !Number.isFinite(caseData.deadline_minutes) || caseData.deadline_minutes <= 0) throw Error("Expected a valid version 2 case.");
       for (const edge of caseData.edges) {
-        if (!Number.isFinite(edge.distance_km) || edge.distance_km <= 0 || !Number.isFinite(edge.travel_minutes?.[caseData.period]) || edge.travel_minutes[caseData.period] <= 0) throw Error("Вес ребра должен быть положительным и конечным.");
+        if (!Number.isFinite(edge.distance_km) || edge.distance_km <= 0 || !Number.isFinite(edge.travel_minutes?.[caseData.period]) || edge.travel_minutes[caseData.period] <= 0) throw Error("Edge weights must be positive and finite.");
       }
-      if (!solution || Object.keys(solution).join() !== "routes" || !Array.isArray(solution.routes)) throw Error("Ожидается {routes: [...]}.");
+      if (!solution || Object.keys(solution).join() !== "routes" || !Array.isArray(solution.routes)) throw Error("Expected {routes: [...]}.");
       this.caseData = copy(caseData); this.solution = copy(solution); this.router = router;
       this.edges = index(caseData.edges); this.stations = index(caseData.stations);
       this.stock = Object.fromEntries(caseData.stations.map(s => [s.id, s.available]));
       this.events = copy(caseData.events || []).sort((a, b) => a.at_minute - b.at_minute);
       this.nextEvent = 0; this.time = 0; this.closed = new Set(); this.log = []; this.closures = [];
       this.states = Object.create(null); this.plans = Object.create(null);
-      if (!solution || Object.keys(solution).join() !== "routes" || !Array.isArray(solution.routes)) throw Error("Ожидается {routes: [...]}.");
+      if (!solution || Object.keys(solution).join() !== "routes" || !Array.isArray(solution.routes)) throw Error("Expected {routes: [...]}.");
       const trucks = index(caseData.trucks);
       for (const route of solution.routes) {
-        if (!trucks[route.truck_id] || this.plans[route.truck_id] || !Array.isArray(route.stops)) throw Error("Неизвестный/повторный фургон или неверный stops.");
+        if (!trucks[route.truck_id] || this.plans[route.truck_id] || !Array.isArray(route.stops)) throw Error("Unknown or duplicate truck, or invalid stops.");
         for (const stop of route.stops) {
-          if (!this.stations[stop.station_id] || [stop.pickup === undefined ? 0 : stop.pickup, stop.drop === undefined ? 0 : stop.drop].some(n => !Number.isInteger(n) || n < 0)) throw Error("Неверная остановка или количество самокатов.");
+          if (!this.stations[stop.station_id] || [stop.pickup === undefined ? 0 : stop.pickup, stop.drop === undefined ? 0 : stop.drop].some(n => !Number.isInteger(n) || n < 0)) throw Error("Invalid stop or scooter quantity.");
         }
         this.plans[route.truck_id] = route.stops;
       }
@@ -77,7 +77,7 @@
     }
     _close(ids, origin) {
       const fresh = ids.filter(id => !this.closed.has(id));
-      if (fresh.some(id => !this.edges[id])) throw Error("Неизвестное ребро перекрытия.");
+      if (fresh.some(id => !this.edges[id])) throw Error("Unknown road closure edge.");
       if (!fresh.length) return;
       fresh.forEach(id => this.closed.add(id));
       const event = {at_minute: this.time, edge_ids: [...fresh], origin};
@@ -88,8 +88,8 @@
       }
     }
     closeRoad(ids) {
-      if (this.finished) throw Error("Прогон завершён. Начните новый живой прогон.");
-      if (this.time <= 0) throw Error("Сначала запустите движение: время перекрытия должно быть положительным.");
+      if (this.finished) throw Error("This run is finished. Start a new live run.");
+      if (this.time <= 0) throw Error("Start the simulation first: closure time must be positive.");
       this._close([...new Set(ids)], "manual");
       return this;
     }
@@ -116,7 +116,7 @@
         const stop = stops[state.stop_index], target = this.stations[stop.station_id].node_id;
         if (state.node === target) {
           const pickup = stop.pickup || 0, drop = stop.drop || 0;
-          if (drop > state.load || pickup > this.stock[stop.station_id] + drop || state.load - drop + pickup > state.capacity) throw Error(state.truck_id + ": недопустимая погрузка/выгрузка.");
+          if (drop > state.load || pickup > this.stock[stop.station_id] + drop || state.load - drop + pickup > state.capacity) throw Error(state.truck_id + ": invalid pickup or drop.");
           state.load += pickup - drop; this.stock[stop.station_id] += drop - pickup;
           const visit = {station_id: stop.station_id, at_minute: this.time, pickup, drop,
             load_after: state.load, edges_traversed: state.edge_ids.length};
@@ -153,7 +153,7 @@
       state.done = true;
     }
     advanceTo(targetTime) {
-      if (!Number.isFinite(targetTime) || targetTime < this.time - EPS) throw Error("Время должно двигаться вперёд.");
+      if (!Number.isFinite(targetTime) || targetTime < this.time - EPS) throw Error("Simulation time must move forward.");
       while (true) {
         const arrivals = this._ordered().filter(s => s.active).map(s => s.active.arrive_minute);
         const eventTime = this.events[this.nextEvent]?.at_minute ?? Infinity;
@@ -191,7 +191,7 @@
         complete: this.finished && unmet === 0 && states.every(s => !s.load && !s.unserved_stops.length)};
     }
     exportSolution() {
-      if (!this.metrics().complete) throw Error("Экспорт Solution JSON доступен только для полного решения: незавершённый путь нельзя представить остановками.");
+      if (!this.metrics().complete) throw Error("Solution JSON export requires a complete solution: unfinished paths cannot be represented by stops.");
       return {routes: this._ordered().filter(s => (this.plans[s.truck_id] || []).length).map(state => {
         let previous = 0;
         return {truck_id: state.truck_id, stops: state.visits.map(visit => {

@@ -1,88 +1,90 @@
-# Роль 4: визуализатор и живое демо
+# Role 4: visualizer and live demo
 
-Готово локально: подключены остановки из `planner.py`, добавлены живые события перекрытия, журнал старого и нового пути, фактический экспорт и автономный HTML. Исходная карта взята из предоставленного командой `vizualizator.html`; её авторство нельзя приписывать участнику 4.
+This change connects the existing planner's stops to the supplied map and adds live road closures, before/after route history, actual-path export, and a single-file offline demo. The underlying map comes from the team's original `vizualizator.html`; it is not original work by participant 4.
 
-В исходном архиве нет отдельных модулей участников 2 и 3. Поэтому в демо используются явно подписанные `Demo Dijkstra` и небольшой демонстрационный исполнитель. Для финальной командной интеграции предусмотрены адаптеры ниже. Пока они не заменены, говорите «демонстрационный маршрутизатор», а не «подключён модуль участника 2».
+The main branch used for this change does not contain the separate routing and simulation modules. The demo therefore explicitly identifies its built-in Demo Dijkstra router and demonstration runtime. Both can be replaced through the adapters below.
 
-## Запуск без установки
+## Run without installation
 
-Откройте `role4_demo.html` двойным кликом в обычном браузере. Интернет, Python и сервер для показа не нужны. Это собранная копия исходного HTML с встроенными JS и данными контрольного примера.
+Open `role4_demo.html` in a normal browser. No internet connection, server, or Python installation is needed for the presentation. The file embeds the current HTML, JavaScript modules, and demo inputs.
 
-Для разработки открывайте `vizualizator.html`, сохраняя рядом `live_engine.js` и `demo_data.js`. После изменений пересоберите автономную версию:
+For development, open `vizualizator.html` with `live_engine.js` and `demo_data.js` alongside it. Rebuild the standalone version after editing:
 
 ```bash
 python3 Vizualizer/build_demo.py
 ```
 
-## Сценарий защиты на 60–90 секунд
+## Presentation script: 60–90 seconds
 
-1. Нажмите «Демо вручную». На карте A и B имеют по 6 лишних самокатов, D — дефицит 12. Всего 150 самокатов, два пустых фургона вместимостью 10. Мгновенная погрузка в t=0 уже видна в журнале; Reset повторяет этот старт.
-2. Покажите назначение: `v0: a → d`, `v1: b → d`. Каждый забирает 6. До перекрытия прогноз — 4 минуты и 3,5 км. Карта показывает маршрут v0 через X–D.
-3. Нажмите «Шаг +1 мин». На t=1 фургоны находятся на дорогах. Нажмите «Перекрыть X–D» — событие создаётся сейчас. Начало прогона и груз не сбрасываются.
-4. Ещё раз нажмите «Шаг +1 мин». В t=2 v0 достигает X. Журнал показывает `X_D ⇒ X_C → C_D`, карта показывает объезд и пунктир прежнего оставшегося пути. Груз v0 остаётся 6/10.
-5. Нажмите Start или ещё шесть раз «Шаг +1 мин». В t=3 v1 выгружает 6, в t=8 v0 выгружает ещё 6. Итог: Complete yes, дефицит 0, фургоны пустые, 8 минут и 4,90 км, одно перепланирование.
-6. «Скачать результат» доступна для полного решения и сохраняет фактический прогон с путями `edge_ids`, входом, метриками и журналом.
+1. Click **Manual demo**. Stations A and B have six surplus scooters each; D needs 12. The case contains 150 scooters and two initially empty vans with capacity 10. Instant loading at t=0 is already recorded in the log.
+2. Show the assignments: `v0: a → d`, `v1: b → d`. Each van carries six scooters. Before the closure, the forecast is four minutes and 3.5 km; v0 plans to use X–D.
+3. Click **Step +1 min**, then **Close X–D**. The closure is injected at the current time. Neither time, cargo, nor completed actions are reset.
+4. Click **Step +1 min** again. At t=2, v0 reaches X. The log shows `X_D ⇒ X_C → C_D`, and the map shows the detour and dashed previous remaining path. Its load stays 6/10.
+5. Click **Start**, or step six more times. v1 delivers six scooters at t=3; v0 delivers six at t=8. Final result: Complete yes, zero deficit, empty vans, eight minutes, 4.90 km, and one reroute.
+6. Click **Download result** to export the case, actual `edge_ids`, metrics, and event log. Solution export requires a complete solution; it does not silently truncate unfinished journeys.
 
-«Демо по событию» использует исходное событие бенчмарка в t=1: нажимайте шаги или Start, ручная кнопка не нужна. Клик по любой дороге в живом режиме закрывает оба направления в текущий момент. Если закрыли уже занятое ребро, машина доедет до следующего узла. Закрытия сохраняются до нового прогона; Reset запускает исходный сценарий заново.
+**Scheduled demo** uses the benchmark's original closure at t=1. Start playback or step forward; no manual closure is needed. Clicking any road in live mode closes both directions at the current time. A van already on a closing edge finishes it before routing from the next node. Closures persist until a new run; Reset restores the original scenario.
 
-Верхняя карточка метрик до завершения — прогноз по уже известным закрытым дорогам. Фактический текущий дефицит и пройденные километры находятся над журналом. Прогноз не учитывает будущие события. Окончательные числа появляются после завершения движения.
+Until execution finishes, the metrics card is a forecast using only known closures. Actual current deficit and travelled distance appear above the event log. Future scheduled closures do not influence this forecast. Final metrics replace the forecast when the run finishes.
 
-## Подключение входов команды
+## Load team inputs
 
-Загрузите Case JSON, затем Solution JSON кнопками в блоке Benchmark input. «Живой запуск JSON» выполняет остановки через выбранный адаптер. Поля `edge_ids` из входного решения в этом режиме не используются: реальные пути строятся во время исполнения.
+Load Case JSON, then Solution JSON in the Benchmark input block. **Run JSON live** executes the supplied stops through the selected adapter. It computes paths during execution and does not replay input `edge_ids`.
 
-«Проверка JSON» запускает исходный режим воспроизведения/оценки: явные `edge_ids` сохраняются. Он использует маршрутизатор оценщика для участков без `edge_ids`. Его анимация сама по себе не доказывает работу собственного алгоритма. Для сравнения полных решений используйте фактический экспорт с явными путями на всех выполненных участках.
+**Verify JSON** uses the original evaluator/replay mode, preserving explicit `edge_ids`. Where paths are omitted, this mode uses the evaluator's router. For full-solution comparisons, export the actual live paths and evaluate all legs with explicit edges.
 
-## Подключение участника 2
+## Connect the team router
 
-До начала живого прогона задайте `window.teamRouter` в подключённом скрипте:
+Define `window.teamRouter` in a script after `live_engine.js` and before starting a live run:
 
 ```js
 window.teamRouter = {
-  name: "Маршрутизатор команды · название алгоритма",
+  name: "Team router · algorithm name",
   path({caseData, source, target, closed, departure_minute}) {
-    // Вызов синхронного маршрутизатора команды.
-    // closed — Set закрытых edge IDs; caseData.events пуст,
-    // поэтому маршрутизатор не знает будущих перекрытий.
-    // Верните {edge_ids: [...]} или null, если пути нет.
+    // closed is a Set of closed edge IDs.
+    // caseData.events is empty: future closures are not exposed.
+    // Return {edge_ids: [...]} or null if no path exists.
     return myTeamRouter(source, target, caseData, closed, departure_minute);
   }
 };
 ```
 
-Добавьте этот скрипт после `live_engine.js` и до основного inline script либо задайте адаптер до нажатия «Живой запуск JSON». Не оставляйте пример `myTeamRouter` без реальной реализации. Некорректный, несвязный или закрытый путь отклоняется исполнителем. Адаптер Python/асинхронный API потребует дополнительного моста; текущий контракт синхронный.
+Replace `myTeamRouter` with the actual implementation. Disconnected paths, closed edges, and paths ending at the wrong node are rejected. The adapter is synchronous; a Python or asynchronous API implementation needs an additional bridge. Router calls used to calculate forecasts should not mutate simulation state.
 
-Встроенный адаптер реализует Дейкстру на направленном графе: минимизирует время по текущему слоту, при равном времени — расстояние. Он не вызывает `fastestPath` или Python-оценщик. Алгоритм выбора маршрута и глобальный критерий планировщика — разные вещи: минимальное время одного участка не гарантирует минимум общего пробега.
+The built-in adapter implements Dijkstra on the directed graph. It minimizes travel time for the current period, breaking ties by distance, and recalculates at reached junctions. It does not call the visualizer's `fastestPath` or the Python evaluator. Minimizing each leg's travel time does not guarantee minimum total fleet distance.
 
-## Подключение участника 3
+## Connect the team simulator
 
-`window.teamSimulation` может заменить класс `ScooterLive.LiveSimulation`. Конструктор `(caseData, solution, router)`; интерфейс: `time`, `states`, `stock`, `log`, `closed`, `closures`, `finished`, методы `advanceTo(t)`, `closeRoad(edgeIds)`, `forecast()`, `metrics()`, `exportCase()`, `exportSolution()`. Формат состояний соответствует `live_engine.js`.
+`window.teamSimulation` can replace `ScooterLive.LiveSimulation`. Its constructor accepts `(caseData, solution, router)`. Required properties are `time`, `states`, `stock`, `log`, `closed`, `closures`, and `finished`. Required methods are `advanceTo(t)`, `closeRoad(edgeIds)`, `forecast()`, `metrics()`, `exportCase()`, and `exportSolution()`. State formats are documented by `live_engine.js`.
 
-В демонстрационном исполнителе событие фиксируется в текущий момент. Погрузка и выполненные участки остаются в состоянии. Машина завершает занятое ребро, затем проверяет оставшийся путь. При одинаковом времени закрытие применяется до следующего отправления. Нет пути — машина остаётся в узле, груз сохраняется и результат помечается неполным. Глобальное перераспределение заданий между машинами не выполняется.
+The demonstration runtime preserves completed stops, travelled edges, and cargo. A closure at a junction applies before the next departure. A closure on an occupied edge allows that traversal to finish. If no path exists, the van remains at the reached node, retains its cargo, and reports an incomplete result. Global reassignment between vans is outside this runtime's scope.
 
-## Воспроизводимая проверка
+## Reproduce verification
 
-Из корня репозитория:
+Run from the repository root:
 
 ```bash
 node Vizualizer/tests/test_live_engine.cjs
 python3 -m unittest discover -s Benchmakrs/benchmarks_v2 -p 'test_*.py' -v
+python3 Vizualizer/tests/check_corpus.py
 python3 Vizualizer/export_run.py ~/Downloads/role4-run.json --output work/demo-run
 python3 Benchmakrs/benchmarks_v2/benchmark.py evaluate work/demo-run/case.json work/demo-run/solution.json
 ```
 
-Скрипт export_run.py проверяет скачанный bundle, сопоставляет основные метрики с общим оценщиком и создаёт отдельные Case/Solution JSON. В экспортированном Case записаны именно случившиеся события, включая ручные. Не оценивайте ручной прогон с исходным Case, где этих событий нет.
+Verification passed: 15 live-runtime tests, 12 existing benchmark tests, and all 1000 published cases using stops generated by `planner.py`. Every case completed. Live metrics, final stocks, and exported explicit paths matched the shared evaluator with zero discrepancies. This is a compatibility check, not an algorithm-performance comparison for participant 5.
 
-Проверено: 15 тестов живого исполнителя и 12 существующих тестов бенчмарка. Девять контрольных примеров сопоставлены с общим оценщиком, включая закрытие в узле, на занятом ребре, параллельные фургоны и повторные рейсы. Для режима с явными путями проверено совпадение основных метрик; `reroute_count` при воспроизведении явных путей оценщик не восстанавливает. Фактические перепланирования сохраняются в журнале bundle. Для проверки совместимости визуализатора предусмотрен полный прогон: `python3 Vizualizer/tests/check_corpus.py`. Он сверяет исполнение остановок planner.py и экспорт явных путей с общим оценщиком; это проверка совместимости, а не таблица сравнительной эффективности для участника 5.
+The nine reference cases cover closures at junctions and during traversal, parallel vans, capacity, repeated trips, and traffic weights. Manual closure tests verify preservation of time, completed actions, active edges, and cargo. Invalid quantities, zero-time manual closures, invalid router paths, and incomplete solution export are rejected.
 
-В `demo/verified_run` лежит проверенный экспорт из браузера: 8 минут, 4,9 км, Complete true, остаточный дефицит 0. Исходный тестовый план в `demo/solution.json` получен существующим `planner.py`.
+`export_run.py` validates the downloaded bundle and writes separate Case, Solution, and Metrics JSON files. The exported case contains events that actually occurred, including manual closures. Evaluate a manual run with this exported case, rather than an original case lacking those events. The evaluator does not reconstruct `reroute_count` from explicit paths; actual reroutes remain in the bundle's event log.
 
-## Что сказать о своём вкладе
+`demo/verified_run` contains a browser-exported run accepted by the evaluator: eight minutes, 4.9 km, Complete true, and zero remaining deficit. `demo/solution.json` was generated by the existing `planner.py`.
 
-«Я отвечал за подключение результатов к визуализатору и сценарий демонстрации. Добавил живое событие перекрытия без сброса времени, журнал старого и нового пути, подписи зон и запасов, экспорт фактически пройденных рёбер и проверку экспорта общим оценщиком. Исходную карту мы использовали готовую. Маршрутизатор и исполнитель подключаются адаптерами; в этой версии показ работает на подписанном Demo Dijkstra».
+## Explain the contribution
 
-Плюсы: автономный запуск, воспроизводимый сценарий, видимый груз и сохранение истории, проверяемые пути. Ограничения: упрощённый граф, мгновенные операции на парковке, синхронные адаптеры, без глобального переназначения при недоступности зоны. Дальше: подключить финальные модули команды, общий формат потока событий, асинхронный мост к Python и реальные дорожные данные.
+“My contribution connects the team's output to the supplied visualizer and prepares the live demonstration. I added runtime closure injection without resetting time, before/after route history, node and stock labels, actual-edge export, and verification against the shared evaluator. We reused the original map. The routing and simulation modules connect through adapters; this version explicitly runs the Demo Dijkstra adapter.”
 
-## Передача в GitHub
+Strengths: offline operation, reproducible presentation, visible cargo and preserved history, verifiable paths. Limitations: a simplified road graph, instantaneous station actions, synchronous adapters, and no global reassignment after a zone becomes unreachable. Future work: final team module integration, a shared event-stream format, an asynchronous Python bridge, and real road data.
 
-Архив содержит готовые файлы, но не коммит и не опубликованный PR. Ветка задачи, например `feat/visualizer-live-demo`. Перенесите изменённый каталог `Vizualizer` в актуальную main, затем откройте PR. По TEAM_PLAN прямой пуш в main не используем, перед слиянием нужно ревью другого участника. Название PR: `Add live closure demo and visualizer integration`. Не заменяйте весь старый архив поверх более свежих модулей других участников: все изменения роли 4 находятся в `Vizualizer`.
+## Review and merge
+
+All role 4 changes are contained in `Vizualizer/`, on `feat/visualizer-live-demo`. Follow the team agreement: open a PR into main and obtain another contributor's approval before merging. Do not overwrite newer planner, router, or simulator work with files from an older project archive.

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -214,20 +214,20 @@
 
 <div id="sidebar">
   <div class="card">
-    <h3>Живое демо · роль 4</h3>
-    <div id="live-status" role="status">Загрузка</div>
-    <p class="live-note">Demo Dijkstra — встроенный адаптер. Модули маршрутизатора и симулятора команды подключаются отдельно. События применяются в текущий момент; начатое ребро фургон заканчивает.</p>
+    <h3>Live demo · role 4</h3>
+    <div id="live-status" role="status">Loading</div>
+    <p class="live-note">Demo Dijkstra is the built-in adapter. Team routing and simulation modules can be connected separately. Closures apply at the current time; vans finish any edge already entered.</p>
     <div class="live-buttons">
-      <button id="btn-demo">Демо вручную</button>
-      <button id="btn-auto-demo" class="secondary">Демо по событию</button>
-      <button id="btn-live" class="secondary">Живой запуск JSON</button>
-      <button id="btn-static" class="secondary">Проверка JSON</button>
-      <button id="btn-step" class="secondary">Шаг +1 мин</button>
-      <button id="btn-close">Перекрыть X–D</button>
-      <button id="btn-export" class="secondary">Скачать результат</button>
+      <button id="btn-demo">Manual demo</button>
+      <button id="btn-auto-demo" class="secondary">Scheduled demo</button>
+      <button id="btn-live" class="secondary">Run JSON live</button>
+      <button id="btn-static" class="secondary">Verify JSON</button>
+      <button id="btn-step" class="secondary">Step +1 min</button>
+      <button id="btn-close">Close X–D</button>
+      <button id="btn-export" class="secondary">Download result</button>
     </div>
-    <p class="live-note">Живой режим строит пути адаптером заново, используя остановки загруженного плана. Проверка JSON сохраняет явные edge_ids. Клик по дороге закрывает оба направления. Пунктир — прежний оставшийся путь.</p>
-    <div id="live-log" aria-label="Журнал событий"></div>
+    <p class="live-note">Live mode routes the loaded stops through the adapter. Verify JSON preserves explicit edge_ids. Click a road to close both directions. Dashed lines show the previous remaining path.</p>
+    <div id="live-log" aria-label="Event log"></div>
   </div>
   <div class="card">
     <h3>1 · Benchmark input</h3>
@@ -322,7 +322,7 @@
   const index = items => Object.fromEntries(items.map(item => [item.id, item]));
 
   const demoRouter = {
-    name: "Demo Dijkstra · заменяемый адаптер",
+    name: "Demo Dijkstra · replaceable adapter",
     path({caseData, source, target, closed}) {
       const outgoing = {};
       for (const edge of caseData.edges) (outgoing[edge.from] ||= []).push(edge);
@@ -353,23 +353,23 @@
 
   class LiveSimulation {
     constructor(caseData, solution, router = demoRouter) {
-      if (!caseData || caseData.version !== 2 || !Array.isArray(caseData.edges) || !Array.isArray(caseData.stations) || !Array.isArray(caseData.trucks) || !Number.isFinite(caseData.deadline_minutes) || caseData.deadline_minutes <= 0) throw Error("Ожидается корректный Case v2.");
+      if (!caseData || caseData.version !== 2 || !Array.isArray(caseData.edges) || !Array.isArray(caseData.stations) || !Array.isArray(caseData.trucks) || !Number.isFinite(caseData.deadline_minutes) || caseData.deadline_minutes <= 0) throw Error("Expected a valid version 2 case.");
       for (const edge of caseData.edges) {
-        if (!Number.isFinite(edge.distance_km) || edge.distance_km <= 0 || !Number.isFinite(edge.travel_minutes?.[caseData.period]) || edge.travel_minutes[caseData.period] <= 0) throw Error("Вес ребра должен быть положительным и конечным.");
+        if (!Number.isFinite(edge.distance_km) || edge.distance_km <= 0 || !Number.isFinite(edge.travel_minutes?.[caseData.period]) || edge.travel_minutes[caseData.period] <= 0) throw Error("Edge weights must be positive and finite.");
       }
-      if (!solution || Object.keys(solution).join() !== "routes" || !Array.isArray(solution.routes)) throw Error("Ожидается {routes: [...]}.");
+      if (!solution || Object.keys(solution).join() !== "routes" || !Array.isArray(solution.routes)) throw Error("Expected {routes: [...]}.");
       this.caseData = copy(caseData); this.solution = copy(solution); this.router = router;
       this.edges = index(caseData.edges); this.stations = index(caseData.stations);
       this.stock = Object.fromEntries(caseData.stations.map(s => [s.id, s.available]));
       this.events = copy(caseData.events || []).sort((a, b) => a.at_minute - b.at_minute);
       this.nextEvent = 0; this.time = 0; this.closed = new Set(); this.log = []; this.closures = [];
       this.states = Object.create(null); this.plans = Object.create(null);
-      if (!solution || Object.keys(solution).join() !== "routes" || !Array.isArray(solution.routes)) throw Error("Ожидается {routes: [...]}.");
+      if (!solution || Object.keys(solution).join() !== "routes" || !Array.isArray(solution.routes)) throw Error("Expected {routes: [...]}.");
       const trucks = index(caseData.trucks);
       for (const route of solution.routes) {
-        if (!trucks[route.truck_id] || this.plans[route.truck_id] || !Array.isArray(route.stops)) throw Error("Неизвестный/повторный фургон или неверный stops.");
+        if (!trucks[route.truck_id] || this.plans[route.truck_id] || !Array.isArray(route.stops)) throw Error("Unknown or duplicate truck, or invalid stops.");
         for (const stop of route.stops) {
-          if (!this.stations[stop.station_id] || [stop.pickup === undefined ? 0 : stop.pickup, stop.drop === undefined ? 0 : stop.drop].some(n => !Number.isInteger(n) || n < 0)) throw Error("Неверная остановка или количество самокатов.");
+          if (!this.stations[stop.station_id] || [stop.pickup === undefined ? 0 : stop.pickup, stop.drop === undefined ? 0 : stop.drop].some(n => !Number.isInteger(n) || n < 0)) throw Error("Invalid stop or scooter quantity.");
         }
         this.plans[route.truck_id] = route.stops;
       }
@@ -390,7 +390,7 @@
     }
     _close(ids, origin) {
       const fresh = ids.filter(id => !this.closed.has(id));
-      if (fresh.some(id => !this.edges[id])) throw Error("Неизвестное ребро перекрытия.");
+      if (fresh.some(id => !this.edges[id])) throw Error("Unknown road closure edge.");
       if (!fresh.length) return;
       fresh.forEach(id => this.closed.add(id));
       const event = {at_minute: this.time, edge_ids: [...fresh], origin};
@@ -401,8 +401,8 @@
       }
     }
     closeRoad(ids) {
-      if (this.finished) throw Error("Прогон завершён. Начните новый живой прогон.");
-      if (this.time <= 0) throw Error("Сначала запустите движение: время перекрытия должно быть положительным.");
+      if (this.finished) throw Error("This run is finished. Start a new live run.");
+      if (this.time <= 0) throw Error("Start the simulation first: closure time must be positive.");
       this._close([...new Set(ids)], "manual");
       return this;
     }
@@ -429,7 +429,7 @@
         const stop = stops[state.stop_index], target = this.stations[stop.station_id].node_id;
         if (state.node === target) {
           const pickup = stop.pickup || 0, drop = stop.drop || 0;
-          if (drop > state.load || pickup > this.stock[stop.station_id] + drop || state.load - drop + pickup > state.capacity) throw Error(state.truck_id + ": недопустимая погрузка/выгрузка.");
+          if (drop > state.load || pickup > this.stock[stop.station_id] + drop || state.load - drop + pickup > state.capacity) throw Error(state.truck_id + ": invalid pickup or drop.");
           state.load += pickup - drop; this.stock[stop.station_id] += drop - pickup;
           const visit = {station_id: stop.station_id, at_minute: this.time, pickup, drop,
             load_after: state.load, edges_traversed: state.edge_ids.length};
@@ -466,7 +466,7 @@
       state.done = true;
     }
     advanceTo(targetTime) {
-      if (!Number.isFinite(targetTime) || targetTime < this.time - EPS) throw Error("Время должно двигаться вперёд.");
+      if (!Number.isFinite(targetTime) || targetTime < this.time - EPS) throw Error("Simulation time must move forward.");
       while (true) {
         const arrivals = this._ordered().filter(s => s.active).map(s => s.active.arrive_minute);
         const eventTime = this.events[this.nextEvent]?.at_minute ?? Infinity;
@@ -504,7 +504,7 @@
         complete: this.finished && unmet === 0 && states.every(s => !s.load && !s.unserved_stops.length)};
     }
     exportSolution() {
-      if (!this.metrics().complete) throw Error("Экспорт Solution JSON доступен только для полного решения: незавершённый путь нельзя представить остановками.");
+      if (!this.metrics().complete) throw Error("Solution JSON export requires a complete solution: unfinished paths cannot be represented by stops.");
       return {routes: this._ordered().filter(s => (this.plans[s.truck_id] || []).length).map(state => {
         let previous = 0;
         return {truck_id: state.truck_id, stops: state.visits.map(visit => {
@@ -1174,7 +1174,7 @@ function updateUI() {
   const liveMakespan = Object.values(simResult.states || {}).reduce((mx, st) => {
     const last = st.traversals.length ? st.traversals[st.traversals.length - 1].arrive_minute : 0; return Math.max(mx, last);
   }, 0);
-  document.getElementById("m-makespan-sub").textContent = (liveEngine ? "Время прогона: " + fmt(simTime, 1) : "Маршрут: " + fmt(liveMakespan, 1)) + " min";
+  document.getElementById("m-makespan-sub").textContent = (liveEngine ? "Elapsed: " + fmt(simTime, 1) : "Route: " + fmt(liveMakespan, 1)) + " min";
 
   // allocation plan
   const alloc = document.getElementById("alloc-plan");
@@ -1255,7 +1255,7 @@ function loop(ts) {
     const makespan = simResult.ok ? simResult.metrics.makespan_minutes : 0;
     if (liveEngine ? (liveEngine.finished || !!liveError) : simTime >= makespan) { if (!liveEngine) simTime = makespan; isRunning = false; document.getElementById("btn-play").textContent = "✔ Done"; }
     updateUI();
-    if (liveError) showError("Живой прогон: " + liveError);
+    if (liveError) showError("Live run: " + liveError);
   }
   draw();
   requestAnimationFrame(loop);
@@ -1366,12 +1366,12 @@ function selectedEngine() { return window.teamSimulation || ScooterLive.LiveSimu
 function stopLiveError(err) {
   isRunning = false; liveError = err.message;
   document.getElementById("btn-play").textContent = "▶ Start";
-  showError("Живой прогон: " + liveError);
+  showError("Live run: " + liveError);
 }
 function activateLive() {
   isRunning = false; liveEngine = null; liveView = null; liveError = "";
   try {
-    if (!caseData || !solutionData) throw Error("Сначала загрузите Case JSON и Solution JSON.");
+    if (!caseData || !solutionData) throw Error("Load a Case JSON and a Solution JSON first.");
     ensureCoords(caseData); buildGraph(caseData);
     const Engine = selectedEngine();
     liveEngine = new Engine(caseData, solutionData, selectedRouter());
@@ -1404,15 +1404,15 @@ function loadLiveDemo(automatic) {
 }
 function handleLiveClosure(ids) {
   try {
-    if (liveEngine.time <= 0) { showError("Сначала сделайте шаг +1 мин или запустите движение."); return; }
+    if (liveEngine.time <= 0) { showError("Use Step +1 min or start the simulation first."); return; }
     liveEngine.closeRoad(ids); syncLive();
   } catch (err) { stopLiveError(err); }
 }
 function updateLivePanel() {
   const live = !!liveEngine, finished = live && liveEngine.finished;
   document.getElementById("btn-play").disabled = !!liveError;
-  document.getElementById("metrics-heading").textContent = live && !finished ? "2 · Прогноз по известным дорогам" : "2 · Итоговые метрики";
-  document.getElementById("live-status").textContent = live ? (finished ? "Живой прогон завершён" : "Живой прогон · t=" + fmt(liveEngine.time, 2)) + " · " + selectedRouter().name : "Проверка JSON · маршрутизатор оценщика";
+  document.getElementById("metrics-heading").textContent = live && !finished ? "2 · Forecast with known closures" : "2 · Final metrics";
+  document.getElementById("live-status").textContent = live ? (finished ? "Live run finished" : "Live run · t=" + fmt(liveEngine.time, 2)) + " · " + selectedRouter().name : "Verify JSON · evaluator router";
   document.getElementById("btn-step").disabled = !live || finished || !!liveError;
   document.getElementById("btn-close").disabled = !live || finished || !EDGES.X_D || liveEngine.time <= 0 || liveEngine.closed.has("X_D") || !!liveError;
   document.getElementById("btn-export").disabled = !finished || !liveEngine.metrics().complete || !!liveError;
@@ -1422,16 +1422,16 @@ function updateLivePanel() {
   const rows = liveEngine.log.slice(-40);
   for (const item of rows) {
     let message = "";
-    if (item.type === "closure") message = "Перекрытие: " + item.edge_ids.join(", ");
-    if (item.type === "reroute") message = item.truck_id + " в " + item.node_id + ": " + item.old_edge_ids.join(" → ") + " ⇒ " + (item.new_edge_ids === null ? "пути нет" : item.new_edge_ids.join(" → "));
-    if (item.type === "finish_edge") message = item.truck_id + " заканчивает уже начатое " + item.edge_id + " до t=" + item.arrive_minute;
-    if (item.type === "stop") message = item.truck_id + " · " + item.station_id + " · выгрузка " + item.drop + ", погрузка " + item.pickup + " · груз " + item.load_after;
-    if (item.type === "unreachable") message = item.truck_id + ": нет пути к " + item.station_id;
-    if (item.type === "deadline") message = item.truck_id + ": следующий участок выходит за срок";
+    if (item.type === "closure") message = "Road closure: " + item.edge_ids.join(", ");
+    if (item.type === "reroute") message = item.truck_id + " at " + item.node_id + ": " + item.old_edge_ids.join(" → ") + " ⇒ " + (item.new_edge_ids === null ? "no path" : item.new_edge_ids.join(" → "));
+    if (item.type === "finish_edge") message = item.truck_id + " finishes occupied edge " + item.edge_id + " until t=" + item.arrive_minute;
+    if (item.type === "stop") message = item.truck_id + " · " + item.station_id + " · drop " + item.drop + ", pickup " + item.pickup + " · load " + item.load_after;
+    if (item.type === "unreachable") message = item.truck_id + ": no path to " + item.station_id;
+    if (item.type === "deadline") message = item.truck_id + ": next edge exceeds the deadline";
     const row = document.createElement("div"); row.textContent = "t=" + fmt(item.at_minute, 2) + " · " + message; log.append(row);
   }
   const actual = liveEngine.metrics();
-  const row = document.createElement("p"); row.textContent = "Сейчас: дефицит " + actual.unmet_target + ", пройдено " + fmt(actual.distance_km, 2) + " км. " + (finished ? "Метрики окончательные." : "Числа ниже — прогноз; будущие перекрытия ещё неизвестны."); log.prepend(row);
+  const row = document.createElement("p"); row.textContent = "Current: deficit " + actual.unmet_target + ", travelled " + fmt(actual.distance_km, 2) + " km. " + (finished ? "Final metrics." : "Figures below are forecasts; future closures are still unknown."); log.prepend(row);
 }
 function downloadJson(name, data) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}));

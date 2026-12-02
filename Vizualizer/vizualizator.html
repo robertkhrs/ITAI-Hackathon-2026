@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -214,20 +214,20 @@
 
 <div id="sidebar">
   <div class="card">
-    <h3>Живое демо · роль 4</h3>
-    <div id="live-status" role="status">Загрузка</div>
-    <p class="live-note">Demo Dijkstra — встроенный адаптер. Модули маршрутизатора и симулятора команды подключаются отдельно. События применяются в текущий момент; начатое ребро фургон заканчивает.</p>
+    <h3>Live demo · role 4</h3>
+    <div id="live-status" role="status">Loading</div>
+    <p class="live-note">Demo Dijkstra is the built-in adapter. Team routing and simulation modules can be connected separately. Closures apply at the current time; vans finish any edge already entered.</p>
     <div class="live-buttons">
-      <button id="btn-demo">Демо вручную</button>
-      <button id="btn-auto-demo" class="secondary">Демо по событию</button>
-      <button id="btn-live" class="secondary">Живой запуск JSON</button>
-      <button id="btn-static" class="secondary">Проверка JSON</button>
-      <button id="btn-step" class="secondary">Шаг +1 мин</button>
-      <button id="btn-close">Перекрыть X–D</button>
-      <button id="btn-export" class="secondary">Скачать результат</button>
+      <button id="btn-demo">Manual demo</button>
+      <button id="btn-auto-demo" class="secondary">Scheduled demo</button>
+      <button id="btn-live" class="secondary">Run JSON live</button>
+      <button id="btn-static" class="secondary">Verify JSON</button>
+      <button id="btn-step" class="secondary">Step +1 min</button>
+      <button id="btn-close">Close X–D</button>
+      <button id="btn-export" class="secondary">Download result</button>
     </div>
-    <p class="live-note">Живой режим строит пути адаптером заново, используя остановки загруженного плана. Проверка JSON сохраняет явные edge_ids. Клик по дороге закрывает оба направления. Пунктир — прежний оставшийся путь.</p>
-    <div id="live-log" aria-label="Журнал событий"></div>
+    <p class="live-note">Live mode routes the loaded stops through the adapter. Verify JSON preserves explicit edge_ids. Click a road to close both directions. Dashed lines show the previous remaining path.</p>
+    <div id="live-log" aria-label="Event log"></div>
   </div>
   <div class="card">
     <h3>1 · Benchmark input</h3>
@@ -961,7 +961,7 @@ function updateUI() {
   const liveMakespan = Object.values(simResult.states || {}).reduce((mx, st) => {
     const last = st.traversals.length ? st.traversals[st.traversals.length - 1].arrive_minute : 0; return Math.max(mx, last);
   }, 0);
-  document.getElementById("m-makespan-sub").textContent = (liveEngine ? "Время прогона: " + fmt(simTime, 1) : "Маршрут: " + fmt(liveMakespan, 1)) + " min";
+  document.getElementById("m-makespan-sub").textContent = (liveEngine ? "Elapsed: " + fmt(simTime, 1) : "Route: " + fmt(liveMakespan, 1)) + " min";
 
   // allocation plan
   const alloc = document.getElementById("alloc-plan");
@@ -1042,7 +1042,7 @@ function loop(ts) {
     const makespan = simResult.ok ? simResult.metrics.makespan_minutes : 0;
     if (liveEngine ? (liveEngine.finished || !!liveError) : simTime >= makespan) { if (!liveEngine) simTime = makespan; isRunning = false; document.getElementById("btn-play").textContent = "✔ Done"; }
     updateUI();
-    if (liveError) showError("Живой прогон: " + liveError);
+    if (liveError) showError("Live run: " + liveError);
   }
   draw();
   requestAnimationFrame(loop);
@@ -1153,12 +1153,12 @@ function selectedEngine() { return window.teamSimulation || ScooterLive.LiveSimu
 function stopLiveError(err) {
   isRunning = false; liveError = err.message;
   document.getElementById("btn-play").textContent = "▶ Start";
-  showError("Живой прогон: " + liveError);
+  showError("Live run: " + liveError);
 }
 function activateLive() {
   isRunning = false; liveEngine = null; liveView = null; liveError = "";
   try {
-    if (!caseData || !solutionData) throw Error("Сначала загрузите Case JSON и Solution JSON.");
+    if (!caseData || !solutionData) throw Error("Load a Case JSON and a Solution JSON first.");
     ensureCoords(caseData); buildGraph(caseData);
     const Engine = selectedEngine();
     liveEngine = new Engine(caseData, solutionData, selectedRouter());
@@ -1191,15 +1191,15 @@ function loadLiveDemo(automatic) {
 }
 function handleLiveClosure(ids) {
   try {
-    if (liveEngine.time <= 0) { showError("Сначала сделайте шаг +1 мин или запустите движение."); return; }
+    if (liveEngine.time <= 0) { showError("Use Step +1 min or start the simulation first."); return; }
     liveEngine.closeRoad(ids); syncLive();
   } catch (err) { stopLiveError(err); }
 }
 function updateLivePanel() {
   const live = !!liveEngine, finished = live && liveEngine.finished;
   document.getElementById("btn-play").disabled = !!liveError;
-  document.getElementById("metrics-heading").textContent = live && !finished ? "2 · Прогноз по известным дорогам" : "2 · Итоговые метрики";
-  document.getElementById("live-status").textContent = live ? (finished ? "Живой прогон завершён" : "Живой прогон · t=" + fmt(liveEngine.time, 2)) + " · " + selectedRouter().name : "Проверка JSON · маршрутизатор оценщика";
+  document.getElementById("metrics-heading").textContent = live && !finished ? "2 · Forecast with known closures" : "2 · Final metrics";
+  document.getElementById("live-status").textContent = live ? (finished ? "Live run finished" : "Live run · t=" + fmt(liveEngine.time, 2)) + " · " + selectedRouter().name : "Verify JSON · evaluator router";
   document.getElementById("btn-step").disabled = !live || finished || !!liveError;
   document.getElementById("btn-close").disabled = !live || finished || !EDGES.X_D || liveEngine.time <= 0 || liveEngine.closed.has("X_D") || !!liveError;
   document.getElementById("btn-export").disabled = !finished || !liveEngine.metrics().complete || !!liveError;
@@ -1209,16 +1209,16 @@ function updateLivePanel() {
   const rows = liveEngine.log.slice(-40);
   for (const item of rows) {
     let message = "";
-    if (item.type === "closure") message = "Перекрытие: " + item.edge_ids.join(", ");
-    if (item.type === "reroute") message = item.truck_id + " в " + item.node_id + ": " + item.old_edge_ids.join(" → ") + " ⇒ " + (item.new_edge_ids === null ? "пути нет" : item.new_edge_ids.join(" → "));
-    if (item.type === "finish_edge") message = item.truck_id + " заканчивает уже начатое " + item.edge_id + " до t=" + item.arrive_minute;
-    if (item.type === "stop") message = item.truck_id + " · " + item.station_id + " · выгрузка " + item.drop + ", погрузка " + item.pickup + " · груз " + item.load_after;
-    if (item.type === "unreachable") message = item.truck_id + ": нет пути к " + item.station_id;
-    if (item.type === "deadline") message = item.truck_id + ": следующий участок выходит за срок";
+    if (item.type === "closure") message = "Road closure: " + item.edge_ids.join(", ");
+    if (item.type === "reroute") message = item.truck_id + " at " + item.node_id + ": " + item.old_edge_ids.join(" → ") + " ⇒ " + (item.new_edge_ids === null ? "no path" : item.new_edge_ids.join(" → "));
+    if (item.type === "finish_edge") message = item.truck_id + " finishes occupied edge " + item.edge_id + " until t=" + item.arrive_minute;
+    if (item.type === "stop") message = item.truck_id + " · " + item.station_id + " · drop " + item.drop + ", pickup " + item.pickup + " · load " + item.load_after;
+    if (item.type === "unreachable") message = item.truck_id + ": no path to " + item.station_id;
+    if (item.type === "deadline") message = item.truck_id + ": next edge exceeds the deadline";
     const row = document.createElement("div"); row.textContent = "t=" + fmt(item.at_minute, 2) + " · " + message; log.append(row);
   }
   const actual = liveEngine.metrics();
-  const row = document.createElement("p"); row.textContent = "Сейчас: дефицит " + actual.unmet_target + ", пройдено " + fmt(actual.distance_km, 2) + " км. " + (finished ? "Метрики окончательные." : "Числа ниже — прогноз; будущие перекрытия ещё неизвестны."); log.prepend(row);
+  const row = document.createElement("p"); row.textContent = "Current: deficit " + actual.unmet_target + ", travelled " + fmt(actual.distance_km, 2) + " km. " + (finished ? "Final metrics." : "Figures below are forecasts; future closures are still unknown."); log.prepend(row);
 }
 function downloadJson(name, data) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}));

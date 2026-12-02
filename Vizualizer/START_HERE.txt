@@ -1,14 +1,15 @@
-РОЛЬ 4 — ВИЗУАЛИЗАТОР И ДЕМО
+ROLE 4 — VISUALIZER AND LIVE DEMO
 
-1. Открой Vizualizer/role4_demo.html двойным кликом в обычном браузере.
-2. Нажми «Шаг +1 мин», затем «Перекрыть X–D», затем ещё один шаг.
-3. Увидишь объезд X_C → C_D. Нажми Start: итог 8 мин, 4,90 км, дефицит 0.
+1. Open Vizualizer/role4_demo.html in a normal browser.
+2. Click Step +1 min, Close X–D, then Step +1 min again.
+3. Observe the X_C → C_D detour. Click Start to finish: 8 min, 4.90 km, zero deficit.
 
-Подробный сценарий защиты, текст о вкладе и подключение команды — в Vizualizer/ROLE4_DEMO.md.
+See Vizualizer/ROLE4_DEMO.md for the presentation script, contribution explanation, integration contracts, and verification commands.
 
-В исходном архиве не было модулей участников 2 и 3. Сейчас работает подписанный Demo Dijkstra и демонстрационный исполнитель; предусмотрены адаптеры для финальных модулей команды.
+The demo uses an explicitly labelled Demo Dijkstra router and a demonstration runtime. Adapters are provided for the team's final routing and simulation modules.
 
-Весь код роли 4 находится в Vizualizer. Передай команде этот каталог. Другие файлы в полном архиве — исходная версия, которую ты прислал. Не заменяй ими более свежие изменения команды.
+All role 4 changes are in Vizualizer/. Preserve newer team changes outside that directory.
 
-Проверено: 15 новых тестов + 12 тестов бенчмарка, ручной и автоматический сценарии в браузере, скачанный фактический экспорт принят общим оценщиком.
-Изменения предназначены для ветки feat/visualizer-live-demo и Pull Request в main.
+Verified: 15 live-runtime tests, 12 benchmark tests, all 1000 cases completed with no evaluator discrepancies, browser playback, and actual-path export.
+
+Branch: feat/visualizer-live-demo. Merge through a reviewed Pull Request into main.
