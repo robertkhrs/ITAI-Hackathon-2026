@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from . import Simulator, plan_with_router
+from . import DEFAULT_ALGORITHM, Simulator, plan_with_router
 
 BENCHMARK_DIR = Path(__file__).resolve().parents[1] / "Benchmakrs" / "benchmarks_v2"
 
@@ -24,9 +24,9 @@ def main():
     run.add_argument("case", type=Path)
     run.add_argument("--plan", type=Path, help="Read a v2 stop plan")
     run.add_argument("--mode", choices=("reactive", "anticipative"), default="reactive")
-    run.add_argument("--algorithm", choices=("dijkstra", "astar"), default="dijkstra")
     demo = commands.add_parser("demo", help="Close X_D while vans are driving")
     for command in (run, demo):
+        command.add_argument("--algorithm", choices=("dijkstra", "astar"), default=DEFAULT_ALGORITHM)
         command.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args()
 
@@ -35,7 +35,7 @@ def main():
             case = _read(BENCHMARK_DIR / "cases" / "edge_closure_detour.json")
             plan = _read(BENCHMARK_DIR / "reference" / "edge_closure_detour.json")["solution"]
             case["events"] = []
-            sim = Simulator(case, plan)
+            sim = Simulator(case, plan, algorithm=args.algorithm)
             sim.advance_to(1.0, include_at=False)
             van = sim.snapshot()["trucks"]["v0"]
             print(f"Minute 1: v0 is on {van['traversal']['edge_id']} with load {van['load']}.")

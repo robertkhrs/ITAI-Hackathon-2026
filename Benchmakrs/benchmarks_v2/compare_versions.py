@@ -204,9 +204,9 @@ def evaluate_submission(case, solution, mode, evaluator, reported=None):
     return replay
 
 
-def variants(branch):
+def variants(branch, final_algorithm):
     if branch == "final":
-        return [("reactive", "dijkstra")]
+        return [("reactive", final_algorithm)]
     if branch in ("feat/router", "feat/simulator"):
         return [(mode, algorithm) for mode in MODES for algorithm in ALGORITHMS]
     if branch in ("feat/planner", "greedy"):
@@ -214,13 +214,13 @@ def variants(branch):
     return [("stops", "evaluator"), ("reactive", "demo-dijkstra")]
 
 
-def check_live(suite, branch, visualizer, evaluator):
+def check_live(suite, branch, visualizer, evaluator, final_algorithm):
     name = "edge_closure_detour"
     case = read_json(suite / "cases" / f"{name}.json")
     reference = read_json(suite / "reference" / f"{name}.json")
     plan, closure = reference["solution"], case["events"][0]
     open_case = {**case, "events": []}
-    algorithms = ("dijkstra",) if branch == "final" else (
+    algorithms = (final_algorithm,) if branch == "final" else (
         ALGORITHMS if branch == "feat/simulator" else ("demo-dijkstra",)
     )
     checks = []
@@ -243,9 +243,13 @@ def check_live(suite, branch, visualizer, evaluator):
     return checks
 
 
-def run_branch(branch, source, suite, output, case_id):
+def run_branch(branch, source, suite, output, case_id, final_algorithm):
     if source:
         sys.path.insert(0, str(source))
+    if branch == "final" and final_algorithm is None:
+        from simulator import DEFAULT_ALGORITHM
+
+        final_algorithm = DEFAULT_ALGORITHM
     evaluator = shared_evaluator(suite)
     live = branch in ("main", "feat/visualizer-live-demo")
     filename = branch.replace("/", "_")
@@ -259,7 +263,7 @@ def run_branch(branch, source, suite, output, case_id):
     with (live_visualizer(source) if live else nullcontext()) as visualizer, \
             gzip.open(output / f"{filename}.jsonl.gz", "wt", encoding="utf-8") as details:
         for case in load_cases(suite, case_id):
-            for mode, algorithm in variants(branch):
+            for mode, algorithm in variants(branch, final_algorithm):
                 row = {"branch": branch, "commit": commit,
                        "mode": mode, "algorithm": algorithm, "case_id": case["id"],
                        "difficulty": case["difficulty"], "period": case["period"]}
@@ -276,7 +280,9 @@ def run_branch(branch, source, suite, output, case_id):
                     evaluator.RoadGraph.path.cache_clear()
                 details.write(json.dumps(row | record, ensure_ascii=False) + "\n")
                 rows.append(row)
-        checks = check_live(suite, branch, visualizer, evaluator) if live or branch in ("feat/simulator", "final") else []
+        checks = []
+        if live or branch in ("feat/simulator", "final"):
+            checks = check_live(suite, branch, visualizer, evaluator, final_algorithm)
     return rows, checks
 
 
@@ -329,11 +335,14 @@ def main():
     parser.add_argument("--suite", type=Path, default=SUITE, help="v2 suite directory in a repository checkout")
     parser.add_argument("--snapshots", type=Path, help="use local copies of the pinned snapshots")
     parser.add_argument("--final", action="store_true", help="compare the current Python demo with greedy")
+    parser.add_argument("--algorithm", choices=ALGORITHMS, help="override the routing algorithm for --final")
     parser.add_argument("--case", help="run one manifest case for a quick check")
     parser.add_argument("--jobs", type=int, default=2)
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
+    if args.algorithm and not args.final:
+        parser.error("--algorithm requires --final")
     suite, output = args.suite.resolve(), args.output.resolve()
     if args.case and not any(load_cases(suite, args.case)):
         parser.error(f"unknown manifest case: {args.case}")
@@ -352,7 +361,7 @@ def main():
             max_tasks_per_child=1) as pool:
         sources = [("final", ROOT)] if args.final else list(snapshot_sources(Path(temp), supplied))
         sources.append(("greedy", None))
-        tasks = [pool.submit(run_branch, branch, source, suite, output, args.case)
+        tasks = [pool.submit(run_branch, branch, source, suite, output, args.case, args.algorithm)
                  for branch, source in sources]
         for (branch, _), task in zip(sources, tasks):
             branch_rows, branch_checks = task.result()

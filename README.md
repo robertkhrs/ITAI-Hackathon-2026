@@ -12,7 +12,8 @@ python3 -m Vizualizer.serve
 
 Open `http://127.0.0.1:8000` and select Small, Medium or Hard. Advance the clock,
 then click an unoccupied road on the map. The Python simulator applies the closure
-and reports the reroute when a van reaches its next junction.
+and reports the reroute when a van reaches its next junction. Python routing
+uses A* by default. Launch with `--algorithm dijkstra` to compare or use Dijkstra.
 
 For a standalone browser demo, open [role4_demo.html](Vizualizer/role4_demo.html).
 It uses the embedded JavaScript simulator. The [demo guide](Vizualizer/ROLE4_DEMO.md)

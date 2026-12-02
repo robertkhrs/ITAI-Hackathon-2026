@@ -8,7 +8,7 @@ from pathlib import Path
 from threading import Lock
 
 from Benchmakrs.benchmarks_v2.benchmark import validate_case
-from simulator import Simulator, plan_with_router
+from simulator import DEFAULT_ALGORITHM, Simulator, plan_with_router
 
 
 HERE = Path(__file__).resolve().parent
@@ -84,10 +84,10 @@ def visual_state(sim, snapshot, journal):
 
 
 class DemoRun:
-    def __init__(self, case, plan=None):
+    def __init__(self, case, plan=None, *, algorithm=DEFAULT_ALGORITHM):
         validate_case(case)
         if plan is None:
-            plan = plan_with_router(case)
+            plan = plan_with_router(case, algorithm=algorithm)
         else:
             # Live mode uses the stops and computes its own roads. Verify JSON
             # in the browser remains available for replaying explicit paths.
@@ -99,7 +99,8 @@ class DemoRun:
                 for route in plan["routes"]
             ]}
         self.plan = plan
-        self.sim = Simulator(case, plan)
+        self.algorithm = algorithm
+        self.sim = Simulator(case, plan, algorithm=algorithm)
         self.sim.advance_to(0)
         self.projected_closed = None
         self.projected = None
@@ -141,6 +142,7 @@ class DemoRun:
 
         result = {
             **current,
+            "algorithm": self.algorithm,
             "time": time,
             "finished": self.sim.done,
             "closed": snapshot["closed_edge_ids"],
@@ -155,7 +157,8 @@ class DemoRun:
 
 
 class DemoServer(ThreadingHTTPServer):
-    def __init__(self, port):
+    def __init__(self, port, *, algorithm=DEFAULT_ALGORITHM):
+        self.algorithm = algorithm
         self.runs = {}
         self.lock = Lock()
         super().__init__(("127.0.0.1", port), DemoHandler)
@@ -167,7 +170,7 @@ class DemoServer(ThreadingHTTPServer):
             raise ValueError("Invalid browser session.")
         with self.lock:
             if action == "start":
-                run = DemoRun(payload["case"], payload["plan"])
+                run = DemoRun(payload["case"], payload["plan"], algorithm=self.algorithm)
                 self.runs.pop(session, None)
                 self.runs[session] = run
                 if len(self.runs) > 16:
@@ -228,8 +231,9 @@ class DemoHandler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--algorithm", choices=("dijkstra", "astar"), default=DEFAULT_ALGORITHM)
     args = parser.parse_args()
-    with DemoServer(args.port) as server:
+    with DemoServer(args.port, algorithm=args.algorithm) as server:
         print(f"Open http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()
