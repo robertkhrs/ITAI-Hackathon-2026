@@ -2,11 +2,19 @@
 
 This change connects the existing planner's stops to the supplied map and adds live road closures, before/after route history, actual-path export, and a single-file offline demo. The underlying map comes from the team's original `vizualizator.html`; it is not original work by participant 4.
 
-The main branch used for this change does not contain the separate routing and simulation modules. The demo therefore explicitly identifies its built-in Demo Dijkstra router and demonstration runtime. Both can be replaced through the adapters below.
+## Run the Python demo
 
-## Run without installation
+From the repository root, run:
 
-Open `role4_demo.html` in a normal browser. No internet connection, server, or Python installation is needed for the presentation. The file embeds the current HTML, JavaScript modules, and demo inputs.
+```bash
+python3 -m Vizualizer.serve
+```
+
+Open `http://127.0.0.1:8000`. The selected scenario is planned by `planner.py` with the Python router. Road clicks go to `Simulator.add_closure()` and the map renders the simulator's journal. Use `--port 8001` if port 8000 is in use.
+
+## Standalone browser demo
+
+Open `role4_demo.html` in a normal browser. The file embeds the map, the JavaScript simulation and the three demo inputs. It runs without a server or internet connection.
 
 For development, open `vizualizator.html` with `live_engine.js` and `demo_data.js` alongside it. The build regenerates the embedded stop plans using `planner.py`:
 
@@ -41,7 +49,7 @@ Load Case JSON, then Solution JSON in the Benchmark input block. **Run JSON live
 
 **Verify JSON** uses the original evaluator/replay mode, preserving explicit `edge_ids`. Where paths are omitted, this mode uses the evaluator's router. For full-solution comparisons, export the actual live paths and evaluate all legs with explicit edges.
 
-## Connect the team router
+## Custom router for the standalone demo
 
 Define `window.teamRouter` in a script after `live_engine.js` and before starting a live run:
 
@@ -61,7 +69,7 @@ Replace `myTeamRouter` with the actual implementation. Disconnected paths, close
 
 The built-in adapter implements Dijkstra on the directed graph. It minimizes travel time for the current period, breaking ties by distance, and recalculates at reached junctions. It does not call the visualizer's `fastestPath` or the Python evaluator. Minimizing each leg's travel time does not guarantee minimum total fleet distance.
 
-## Connect the team simulator
+## Custom simulator for the standalone demo
 
 `window.teamSimulation` can replace `ScooterLive.LiveSimulation`. Its constructor accepts `(caseData, solution, router)`. Required properties are `time`, `states`, `stock`, `log`, `closed`, `closures`, and `finished`. Required methods are `advanceTo(t)`, `closeRoad(edgeIds)`, `forecast()`, `metrics()`, `exportCase()`, and `exportSolution()`. State formats are documented by `live_engine.js`.
 
@@ -75,6 +83,8 @@ Run from the repository root:
 node Vizualizer/tests/test_live_engine.cjs
 python3 -m unittest discover -s Benchmakrs/benchmarks_v2 -p 'test_*.py' -v
 python3 Vizualizer/tests/check_corpus.py
+python3 -m unittest discover -s tests -p test_demo_server.py -v
+python3 Benchmakrs/benchmarks_v2/compare_versions.py --final --output /tmp/itai-final
 python3 Vizualizer/export_run.py ~/Downloads/role4-run.json --output work/demo-run
 python3 Benchmakrs/benchmarks_v2/benchmark.py evaluate work/demo-run/case.json work/demo-run/solution.json
 ```
@@ -89,10 +99,6 @@ The nine reference cases cover closures at junctions and during traversal, paral
 
 ## Explain the contribution
 
-“My contribution connects the team's output to the supplied visualizer and prepares the live demonstration. I added runtime closure injection without resetting time, before/after route history, node and stock labels, actual-edge export, and verification against the shared evaluator. We reused the original map. The routing and simulation modules connect through adapters; this version explicitly runs the Demo Dijkstra adapter.”
+“My contribution connects the team's output to the supplied visualizer and prepares the live demonstration. I added runtime closure injection without resetting time, before/after route history, node and stock labels, actual-edge export, and verification against the shared evaluator. We reused the original map. The primary demo shows the Python simulator's routes and events.”
 
-Strengths: offline operation, reproducible presentation, visible cargo and preserved history, verifiable paths. Limitations: a simplified road graph, instantaneous station actions, synchronous adapters, and no global reassignment after a zone becomes unreachable. Future work: final team module integration, a shared event-stream format, an asynchronous Python bridge, and real road data.
-
-## Review and merge
-
-All role 4 changes are contained in `Vizualizer/`, on `feat/visualizer-live-demo`. Follow the team agreement: open a PR into main and obtain another contributor's approval before merging. Do not overwrite newer planner, router, or simulator work with files from an older project archive.
+The map preserves cargo and route history and exports paths for verification. The model uses a simplified road graph and instantaneous station actions. Future work includes real road data and global reassignment when a road closure makes a planned stop unreachable.

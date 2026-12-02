@@ -1,8 +1,25 @@
 # Benchmark comparison
 
-## Recommendation
+## Final Python demo
 
-Use **`main` with Demo Dijkstra (JS)** for the live demo. It finished all 1,000 cases with the lowest reactive mileage, tied with `feat/visualizer-live-demo`, which runs the same engine. Compared with `greedy`, it drove **34.79% fewer kilometers** and finished **7.23% earlier on average**. It drove less in 923 cases, tied in 17, and drove more in 60. Makespan improved in 643, tied in 15, and increased in 342. The two Python branches drove just 3.65 km more across the suite.
+Run the [integrated demo](../../Vizualizer/ROLE4_DEMO.md) with the Python planner,
+Dijkstra router and reactive simulator. The final run used the same 1,000
+scenarios and checked the exported edges with the v2 evaluator.
+
+| Version | Complete | Total km | Mean makespan, min |
+|---|---:|---:|---:|
+| Final Python demo | 1,000/1,000 | 66,021.91 | 60.99 |
+| Greedy baseline | 1,000/1,000 | 101,239.60 | 65.71 |
+
+The final demo drove **34.79% fewer kilometers** and finished **7.19% earlier on average**. A live closure on the control scenario again finished in 8 minutes over 4.90 km with one reroute in the simulator journal.
+
+```bash
+python3 Benchmakrs/benchmarks_v2/compare_versions.py --final --output /tmp/itai-final
+```
+
+## Comparison of pinned implementations
+
+The standalone JS demo finished all 1,000 cases with the lowest reactive mileage in the historical comparison. The pinned `main` and `feat/visualizer-live-demo` used the same engine. Their runs drove less than `greedy` in 923 cases, tied in 17, and drove more in 60. Makespan improved in 643, tied in 15, and increased in 342. The two Python branches drove just 3.65 km more across the suite.
 
 ## Reactive execution
 
