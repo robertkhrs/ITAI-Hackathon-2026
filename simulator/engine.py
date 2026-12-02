@@ -181,6 +181,15 @@ class Simulator:
             self._advance(self._next_minute())
         return self.metrics()
 
+    def forecast(self):
+        """Complete a copy of the reactive run using only reported closures."""
+        if self.mode != "reactive":
+            raise ValueError("A live forecast requires a reactive simulation")
+        projected = deepcopy(self)
+        projected._closures.clear()
+        projected.run()
+        return projected
+
     def _drive(self, van):
         if van.edge_id is not None:
             edge = self.case.edges[van.edge_id]

@@ -172,7 +172,7 @@ def solve(case, branch, algorithm, mode, visualizer, evaluator):
         assert_visits(plan, build.solution)
         return build.solution, build.metrics
 
-    if branch == "feat/simulator":
+    if branch in ("feat/simulator", "final"):
         from simulator import plan_with_router
 
         plan = plan_with_router(case, algorithm=algorithm)
@@ -205,6 +205,8 @@ def evaluate_submission(case, solution, mode, evaluator, reported=None):
 
 
 def variants(branch):
+    if branch == "final":
+        return [("reactive", "dijkstra")]
     if branch in ("feat/router", "feat/simulator"):
         return [(mode, algorithm) for mode in MODES for algorithm in ALGORITHMS]
     if branch in ("feat/planner", "greedy"):
@@ -218,7 +220,9 @@ def check_live(suite, branch, visualizer, evaluator):
     reference = read_json(suite / "reference" / f"{name}.json")
     plan, closure = reference["solution"], case["events"][0]
     open_case = {**case, "events": []}
-    algorithms = ALGORITHMS if branch == "feat/simulator" else ("demo-dijkstra",)
+    algorithms = ("dijkstra",) if branch == "final" else (
+        ALGORITHMS if branch == "feat/simulator" else ("demo-dijkstra",)
+    )
     checks = []
     for algorithm in algorithms:
         if visualizer:
@@ -245,12 +249,18 @@ def run_branch(branch, source, suite, output, case_id):
     evaluator = shared_evaluator(suite)
     live = branch in ("main", "feat/visualizer-live-demo")
     filename = branch.replace("/", "_")
+    commit = VERSIONS[branch][0] if branch in VERSIONS else None
+    if branch == "final":
+        revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=source,
+                                  capture_output=True, text=True, check=False)
+        if revision.returncode == 0:
+            commit = revision.stdout.strip()
     rows = []
     with (live_visualizer(source) if live else nullcontext()) as visualizer, \
             gzip.open(output / f"{filename}.jsonl.gz", "wt", encoding="utf-8") as details:
         for case in load_cases(suite, case_id):
             for mode, algorithm in variants(branch):
-                row = {"branch": branch, "commit": VERSIONS[branch][0] if source else None,
+                row = {"branch": branch, "commit": commit,
                        "mode": mode, "algorithm": algorithm, "case_id": case["id"],
                        "difficulty": case["difficulty"], "period": case["period"]}
                 record = {}
@@ -266,7 +276,7 @@ def run_branch(branch, source, suite, output, case_id):
                     evaluator.RoadGraph.path.cache_clear()
                 details.write(json.dumps(row | record, ensure_ascii=False) + "\n")
                 rows.append(row)
-        checks = check_live(suite, branch, visualizer, evaluator) if live or branch == "feat/simulator" else []
+        checks = check_live(suite, branch, visualizer, evaluator) if live or branch in ("feat/simulator", "final") else []
     return rows, checks
 
 
@@ -318,6 +328,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--suite", type=Path, default=SUITE, help="v2 suite directory in a repository checkout")
     parser.add_argument("--snapshots", type=Path, help="use local copies of the pinned snapshots")
+    parser.add_argument("--final", action="store_true", help="compare the current Python demo with greedy")
     parser.add_argument("--case", help="run one manifest case for a quick check")
     parser.add_argument("--jobs", type=int, default=2)
     args = parser.parse_args()
@@ -339,7 +350,8 @@ def main():
     with TemporaryDirectory() as temp, ProcessPoolExecutor(
             max_workers=args.jobs, mp_context=multiprocessing.get_context("spawn"),
             max_tasks_per_child=1) as pool:
-        sources = list(snapshot_sources(Path(temp), supplied)) + [("greedy", None)]
+        sources = [("final", ROOT)] if args.final else list(snapshot_sources(Path(temp), supplied))
+        sources.append(("greedy", None))
         tasks = [pool.submit(run_branch, branch, source, suite, output, args.case)
                  for branch, source in sources]
         for (branch, _), task in zip(sources, tasks):

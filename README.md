@@ -1,6 +1,32 @@
 # ITAI-Hackathon-2026
 
-Prototype for shared-scooter rebalancing: v2 benchmarks, router and visualizer.
+Prototype for shared-scooter rebalancing with a Python planner, router and simulator.
+
+## Live demo
+
+From the repository root, run:
+
+```bash
+python3 -m Vizualizer.serve
+```
+
+Open `http://127.0.0.1:8000` and select Small, Medium or Hard. Advance the clock,
+then click an unoccupied road on the map. The Python simulator applies the closure
+and reports the reroute when a van reaches its next junction.
+
+For a standalone browser demo, open [role4_demo.html](Vizualizer/role4_demo.html).
+It uses the embedded JavaScript simulator. The [demo guide](Vizualizer/ROLE4_DEMO.md)
+contains the steps for the defense and the expected results.
+
+## Final benchmark
+
+```bash
+python3 Benchmakrs/benchmarks_v2/compare_versions.py --final --output /tmp/itai-final
+```
+
+The Python demo finished 1,000/1,000 v2 scenarios. Its total distance was
+66,021.91 km, down 34.79% from greedy, and the mean last-van time was 60.99 min,
+down 7.19%. See the [benchmark report](Benchmakrs/benchmarks_v2/BENCHMARK_COMPARISON.md).
 
 ## Router (participant 2)
 
@@ -10,7 +36,7 @@ minutes, and replans the remaining route when a road is closed. It has no
 third-party dependencies.
 
 ```bash
-python3 -m unittest discover -s tests -q          # 87 tests, ~13 s
+python3 -m unittest discover -s tests -q
 python3 -m router demo Benchmakrs/benchmarks_v2/cases/edge_closure_detour.json
 python3 -m router route CASE.json --from A --to D --json
 python3 -m router sheet CASE.json plan.json --out solution.json
