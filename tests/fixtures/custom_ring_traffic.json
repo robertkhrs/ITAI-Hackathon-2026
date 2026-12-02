@@ -1,0 +1,231 @@
+{
+  "version": 2,
+  "id": "custom_ring_traffic",
+  "difficulty": "custom",
+  "period": "morning",
+  "day_type": "weekday",
+  "deadline_minutes": 180,
+  "synthetic": true,
+  "distance_model": "weighted_graph",
+  "nodes": [
+    {
+      "id": "n0",
+      "x_km": 1.0,
+      "y_km": 0.0
+    },
+    {
+      "id": "n1",
+      "x_km": 0.5,
+      "y_km": 0.866
+    },
+    {
+      "id": "n2",
+      "x_km": -0.5,
+      "y_km": 0.866
+    },
+    {
+      "id": "n3",
+      "x_km": -1.0,
+      "y_km": 0.0
+    },
+    {
+      "id": "n4",
+      "x_km": -0.5,
+      "y_km": -0.866
+    },
+    {
+      "id": "n5",
+      "x_km": 0.5,
+      "y_km": -0.866
+    }
+  ],
+  "edges": [
+    {
+      "id": "n0_n1",
+      "from": "n0",
+      "to": "n1",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 3.0,
+        "evening": 3,
+        "night": 3
+      }
+    },
+    {
+      "id": "n1_n0",
+      "from": "n1",
+      "to": "n0",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 3,
+        "daytime": 3.0,
+        "evening": 3,
+        "night": 2
+      }
+    },
+    {
+      "id": "n1_n2",
+      "from": "n1",
+      "to": "n2",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 3.0,
+        "evening": 3,
+        "night": 3
+      }
+    },
+    {
+      "id": "n2_n1",
+      "from": "n2",
+      "to": "n1",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 3,
+        "daytime": 3.0,
+        "evening": 3,
+        "night": 2
+      }
+    },
+    {
+      "id": "n2_n3",
+      "from": "n2",
+      "to": "n3",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 3.0,
+        "evening": 3,
+        "night": 3
+      }
+    },
+    {
+      "id": "n3_n2",
+      "from": "n3",
+      "to": "n2",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 3,
+        "daytime": 3.0,
+        "evening": 3,
+        "night": 2
+      }
+    },
+    {
+      "id": "n3_n4",
+      "from": "n3",
+      "to": "n4",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 3.0,
+        "evening": 3,
+        "night": 3
+      }
+    },
+    {
+      "id": "n4_n3",
+      "from": "n4",
+      "to": "n3",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 3,
+        "daytime": 3.0,
+        "evening": 3,
+        "night": 2
+      }
+    },
+    {
+      "id": "n4_n5",
+      "from": "n4",
+      "to": "n5",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 3.0,
+        "evening": 3,
+        "night": 3
+      }
+    },
+    {
+      "id": "n5_n4",
+      "from": "n5",
+      "to": "n4",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 3,
+        "daytime": 3.0,
+        "evening": 3,
+        "night": 2
+      }
+    },
+    {
+      "id": "n5_n0",
+      "from": "n5",
+      "to": "n0",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 3.0,
+        "evening": 3,
+        "night": 3
+      }
+    },
+    {
+      "id": "n0_n5",
+      "from": "n0",
+      "to": "n5",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 3,
+        "daytime": 3.0,
+        "evening": 3,
+        "night": 2
+      }
+    }
+  ],
+  "stations": [
+    {
+      "id": "s0",
+      "node_id": "n0",
+      "available": 60,
+      "target": 50
+    },
+    {
+      "id": "s1",
+      "node_id": "n2",
+      "available": 40,
+      "target": 30
+    },
+    {
+      "id": "s2",
+      "node_id": "n3",
+      "available": 50,
+      "target": 70
+    }
+  ],
+  "trucks": [
+    {
+      "id": "v0",
+      "start_node_id": "n0",
+      "capacity": 10,
+      "initial_load": 0
+    },
+    {
+      "id": "v1",
+      "start_node_id": "n3",
+      "capacity": 10,
+      "initial_load": 0
+    }
+  ],
+  "events": [
+    {
+      "at_minute": 4,
+      "edge_ids": [
+        "n1_n2",
+        "n2_n1"
+      ]
+    }
+  ]
+}

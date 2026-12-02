@@ -1,0 +1,134 @@
+{
+  "version": 2,
+  "id": "custom_one_way",
+  "difficulty": "custom",
+  "period": "morning",
+  "day_type": "weekday",
+  "deadline_minutes": 180,
+  "synthetic": true,
+  "distance_model": "weighted_graph",
+  "nodes": [
+    {
+      "id": "a",
+      "x_km": 0,
+      "y_km": 0
+    },
+    {
+      "id": "b",
+      "x_km": 1,
+      "y_km": 0
+    },
+    {
+      "id": "c",
+      "x_km": 1,
+      "y_km": 1
+    },
+    {
+      "id": "d",
+      "x_km": 0,
+      "y_km": 1
+    },
+    {
+      "id": "e",
+      "x_km": 1.4,
+      "y_km": 0
+    }
+  ],
+  "edges": [
+    {
+      "id": "a_b",
+      "from": "a",
+      "to": "b",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 2.0,
+        "daytime": 2.0,
+        "evening": 2.0,
+        "night": 2.0
+      }
+    },
+    {
+      "id": "b_c",
+      "from": "b",
+      "to": "c",
+      "distance_km": 1.1,
+      "travel_minutes": {
+        "morning": 2.0,
+        "daytime": 2.0,
+        "evening": 2.0,
+        "night": 2.0
+      }
+    },
+    {
+      "id": "c_d",
+      "from": "c",
+      "to": "d",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 2.0,
+        "daytime": 2.0,
+        "evening": 2.0,
+        "night": 2.0
+      }
+    },
+    {
+      "id": "d_a",
+      "from": "d",
+      "to": "a",
+      "distance_km": 1.0,
+      "travel_minutes": {
+        "morning": 2.0,
+        "daytime": 2.0,
+        "evening": 2.0,
+        "night": 2.0
+      }
+    },
+    {
+      "id": "a_e",
+      "from": "a",
+      "to": "e",
+      "distance_km": 1.4,
+      "travel_minutes": {
+        "morning": 2.0,
+        "daytime": 2.0,
+        "evening": 2.0,
+        "night": 2.0
+      }
+    }
+  ],
+  "stations": [
+    {
+      "id": "s0",
+      "node_id": "a",
+      "available": 70,
+      "target": 50
+    },
+    {
+      "id": "s1",
+      "node_id": "b",
+      "available": 30,
+      "target": 40
+    },
+    {
+      "id": "s2",
+      "node_id": "d",
+      "available": 50,
+      "target": 60
+    }
+  ],
+  "trucks": [
+    {
+      "id": "v0",
+      "start_node_id": "a",
+      "capacity": 10,
+      "initial_load": 0
+    },
+    {
+      "id": "v1",
+      "start_node_id": "d",
+      "capacity": 10,
+      "initial_load": 0
+    }
+  ],
+  "events": []
+}
