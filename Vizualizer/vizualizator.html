@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -161,6 +161,14 @@
   .error-banner { background: color-mix(in srgb, var(--red) 16%, transparent); border: 1px solid var(--red); color: var(--red);
     padding: 9px 11px; border-radius: 10px; font-size: 12px; display: none; font-weight: 600; line-height: 1.45; }
   .empty-note { font-size: 12px; color: var(--muted); font-style: italic; padding: 4px 0; }
+
+  .live-note {font-size:14px; line-height:1.5; color:var(--text-soft); margin:8px 0;}
+  .live-buttons {display:flex; flex-wrap:wrap; gap:7px; margin:9px 0;}
+  .live-buttons button {font-size:14px; padding:9px;}
+  #live-log {font-size:14px; line-height:1.5; max-height:220px; overflow:auto; overflow-wrap:anywhere;}
+  #live-status {font-size:14px; font-weight:700; color:var(--accent);}
+  #closure-feedback {color:var(--amber); font-size:14px; line-height:1.5;}
+  @media(max-width:850px) {body {display:block; overflow:auto;} #canvas-wrap {height:65vh; min-height:420px;} #sidebar {width:100%; height:auto; box-sizing:border-box;} #topbar {flex-wrap:wrap;} }
 </style>
 </head>
 <body data-theme="light">
@@ -207,6 +215,30 @@
 
 <div id="sidebar">
   <div class="card">
+    <h3>Live demo · role 4</h3>
+    <div id="live-status" role="status">Loading</div>
+    <p class="live-note">
+      <label for="sel-scenario">Scenario</label>
+      <select id="sel-scenario">
+        <option value="edge_closure_detour">Small · 2 vans</option>
+        <option value="medium_evening_s98">Medium · 3 vans</option>
+        <option value="hard_evening_s45">Hard · 5 vans</option>
+      </select>
+    </p>
+    <div class="live-buttons">
+      <button id="btn-demo">Manual demo</button>
+      <button id="btn-auto-demo" class="secondary">Scheduled demo</button>
+      <button id="btn-live" class="secondary">Run JSON live</button>
+      <button id="btn-static" class="secondary">Verify JSON</button>
+      <button id="btn-step" class="secondary">Step +1 min</button>
+      <button id="btn-close">Close X–D</button>
+      <button id="btn-export" class="secondary">Download result</button>
+    </div>
+    <p class="live-note">Advance the live run, then click an unoccupied road to close both directions. Dashed lines show the previous remaining path.</p>
+    <div id="closure-feedback" role="status"></div>
+    <div id="live-log" aria-label="Event log"></div>
+  </div>
+  <div class="card">
     <h3>1 · Benchmark input</h3>
     <div class="file-row">
       <label class="file-btn">📂 Case JSON<input type="file" id="in-case" accept=".json"></label>
@@ -216,7 +248,7 @@
   </div>
 
   <div class="card">
-    <h3>2 · Benchmark results</h3>
+    <h3 id="metrics-heading">2 · Benchmark results</h3>
     <div class="metric-grid">
       <div class="metric">
         <div class="val" id="m-complete" style="color:var(--green)">—</div>
@@ -287,6 +319,8 @@
   </div>
 </div>
 
+<script src="live_engine.js"></script>
+<script src="demo_data.js"></script>
 <script>
 "use strict";
 /* =========================================================================
@@ -540,12 +574,14 @@ function makeDemo() {
 }
 
 /* ------------------------------ state ------------------------------ */
+let liveEngine = null;
+let liveView = null;
+let liveError = "";
 let caseData = null;
 let solutionData = null;
 let solutionName = "—";
 let simResult = { ok: false, error: "not built", states: {} };
 let effectiveEvents = [];
-let manualClosures = [];
 let stationTimeline = {};
 let simTime = 0, isRunning = false, lastTs = null;
 let prevSimTime = -0.001, activeActions = [];
@@ -556,13 +592,10 @@ let mouse = { x: -1, y: -1, node: null };
 
 const canvas = document.getElementById("map");
 const ctx = canvas.getContext("2d");
+const scenarioSelect = document.getElementById("sel-scenario");
+const closureFeedback = document.getElementById("closure-feedback");
 
 /* ------------------------------ build / simulate ------------------------------ */
-function buildEvents() {
-  const ev = (caseData.events || []).map(e => ({ at_minute: e.at_minute, edge_ids: [...e.edge_ids] }));
-  manualClosures.forEach(id => ev.push({ at_minute: 0.001, edge_ids: [id] }));
-  return ev.sort((a, b) => a.at_minute - b.at_minute);
-}
 function buildTimelines() {
   stationTimeline = {};
   ((caseData && caseData.stations) || []).forEach(s => { stationTimeline[s.id] = []; });
@@ -587,6 +620,7 @@ function closedAt(t) {
   return s;
 }
 function rebuild() {
+  if (liveEngine) { syncLive(); return; }
   try {
     if (!caseData) {
       NODES = {}; EDGES = {}; OUT = {}; ROADPAIRS = []; STATION_BY_NODE = {}; stationTimeline = {};
@@ -597,7 +631,7 @@ function rebuild() {
       if (!solutionData) {
         simResult = { ok: false, error: "no solution loaded", states: {}, stations: {} };
       } else {
-        effectiveEvents = buildEvents();
+        effectiveEvents = [...(caseData.events || [])].sort((a, b) => a.at_minute - b.at_minute);
         simResult = evaluateV2(caseData, solutionData, effectiveEvents);
       }
       buildTimelines();
@@ -607,8 +641,9 @@ function rebuild() {
   }
   updateUI(); draw();
 }
-function initSim(resetManual) {
-  if (resetManual) manualClosures = [];
+function initSim() {
+  liveEngine = null; liveView = null; liveError = "";
+  closureFeedback.textContent = "";
   simTime = 0; isRunning = false; lastTs = null; prevSimTime = -0.001; activeActions = [];
   document.getElementById("btn-play").textContent = "▶ Start";
   document.getElementById("lbl-case").textContent = caseData ? (caseData.id || "custom") : "—";
@@ -654,10 +689,10 @@ function getTransform() {
   pts.forEach(p => { minX = Math.min(minX, p.x_km); maxX = Math.max(maxX, p.x_km); minY = Math.min(minY, p.y_km); maxY = Math.max(maxY, p.y_km); });
   if (!isFinite(minX)) { minX = 0; maxX = 1; minY = 0; maxY = 1; }
   const spanX = Math.max(1e-3, maxX - minX), spanY = Math.max(1e-3, maxY - minY);
-  const padX = 90, padTop = 100, padBot = 70;
+  const padX = 90, padTop = Math.max(100, document.getElementById("topbar").offsetHeight + 40), padBot = 70;
   const availW = Math.max(50, w - padX * 2), availH = Math.max(50, h - padTop - padBot);
   const base = Math.min(availW / spanX, availH / spanY);
-  const offsetX = padX + (availW - spanX * base) / 2, offsetY = padTop + (availH - spanY * base) / 2;
+  const offsetX = padX + (availW - spanX * base) / 2, offsetY = padBot + (availH - spanY * base) / 2;
   const cx = w / 2, cy = h / 2, vs = view.scale;
   return { scale: base * vs, toPx: (x, y) => {
     const bx = offsetX + (x - minX) * base, by = h - (offsetY + (y - minY) * base);
@@ -739,6 +774,18 @@ function drawInner() {
     ctx.stroke(); ctx.globalAlpha = 1;
   });
 
+  // Retain the old remaining route after an actual live reroute.
+  if (liveEngine) {
+    ctx.save(); ctx.strokeStyle = cssVar("--muted"); ctx.lineWidth = 3 * vs; ctx.setLineDash([9 * vs, 7 * vs]);
+    Object.values(liveEngine.states).forEach(st => {
+      const change = st.reroutes[st.reroutes.length - 1];
+      if (!change) return;
+      change.old_edge_ids.forEach(id => {
+        const edge = EDGES[id], a = toPx(NODES[edge.from].x_km, NODES[edge.from].y_km), b = toPx(NODES[edge.to].x_km, NODES[edge.to].y_km);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      });
+    }); ctx.restore();
+  }
   // closed-road markers
   ROADPAIRS.forEach(pair => {
     if (!pair.ids.some(id => closed.has(id))) return;
@@ -776,6 +823,15 @@ function drawInner() {
     else { ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.45, 0, Math.PI * 2); ctx.fillStyle = ring; ctx.fill(); }
   });
 
+  // Legible zone IDs and stock values for the small defence demo.
+  if (Object.keys(NODES).length <= 24) {
+    ctx.save(); ctx.font = "600 14px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = col.text;
+    Object.values(NODES).forEach(n => {
+      const p = toPx(n.x_km, n.y_km), station = STATION_BY_NODE[n.id];
+      const label = station ? n.id + " · " + liveAvailable(station.id, simTime) + "/" + station.target : n.id;
+      ctx.fillText(label, p.x, p.y - R - 12);
+    }); ctx.restore();
+  }
   // trucks (always visible)
   ((caseData && caseData.trucks) || []).forEach((t, i) => {
     const st = simResult.states ? simResult.states[t.id] : null;
@@ -885,6 +941,7 @@ function draw() {
 /* ------------------------------ UI ------------------------------ */
 function fmt(v, d) { return Number(v).toFixed(d); }
 function updateUI() {
+  updateLivePanel();
   document.getElementById("lbl-time").textContent = fmt(simTime, 1);
   const m = simResult.ok ? simResult.metrics : null;
 
@@ -909,7 +966,7 @@ function updateUI() {
   const liveMakespan = Object.values(simResult.states || {}).reduce((mx, st) => {
     const last = st.traversals.length ? st.traversals[st.traversals.length - 1].arrive_minute : 0; return Math.max(mx, last);
   }, 0);
-  document.getElementById("m-makespan-sub").textContent = "live: " + fmt(liveMakespan, 1) + " min";
+  document.getElementById("m-makespan-sub").textContent = (liveEngine ? "Elapsed: " + fmt(simTime, 1) : "Route: " + fmt(liveMakespan, 1)) + " min";
 
   // allocation plan
   const alloc = document.getElementById("alloc-plan");
@@ -917,8 +974,8 @@ function updateUI() {
   if (!routes.length) { alloc.innerHTML = '<div class="empty-note">No plan (empty solution).</div>'; }
   else {
     alloc.innerHTML = routes.map((r, i) => {
-      const zones = (r.stops || []).map(s => s.station_id);
-      return '<div class="alloc-row"><span class="alloc-van" style="color:' + truckColor(i) + '">' + r.truck_id + '</span>' +
+      const zones = (r.stops || []).map(s => escapeHtml(s.station_id));
+      return '<div class="alloc-row"><span class="alloc-van" style="color:' + truckColor(i) + '">' + escapeHtml(r.truck_id) + '</span>' +
         '<span class="alloc-zones">' + (zones.length ? zones.join(" → ") : "—") + '</span></div>';
     }).join("");
   }
@@ -931,8 +988,8 @@ function updateUI() {
     const st = simResult.states && simResult.states[t.id];
     const color = truckColor(i);
     if (!st || !st.visits.length) {
-      return '<div class="van-box" style="border-color:' + color + '"><div class="van-header"><span>' + t.id +
-        '</span><span>—</span></div><div class="empty-note">No route (idle van). start: ' + t.start_node_id + '</div></div>';
+      return '<div class="van-box" style="border-color:' + color + '"><div class="van-header"><span>' + escapeHtml(t.id) +
+        '</span><span>—</span></div><div class="empty-note">No route (idle van). start: ' + escapeHtml(t.start_node_id) + '</div></div>';
     }
     const activeIdx = truckActiveIndex(st, simTime);
     let prevCount = 0;
@@ -946,17 +1003,17 @@ function updateUI() {
       prevCount = v.edges_traversed;
       const pathTxt = legEdges.map(tv => {
         const e = EDGES[tv.edge_id]; const mins = e ? (tv.arrive_minute - tv.depart_minute) : 0;
-        return (e ? e.from + "→" + e.to : tv.edge_id) + " (" + fmt(mins, 1) + "m)";
+        return (e ? escapeHtml(e.from) + "→" + escapeHtml(e.to) : escapeHtml(tv.edge_id)) + " (" + fmt(mins, 1) + "m)";
       }).join("  ");
       const legHtml = legEdges.length ? '<div class="leg">via ' + pathTxt + ' · ' + fmt(legMin, 1) + ' min / ' + fmt(legKm, 2) + ' km</div>' : '';
-      return '<div><span class="' + cls + '">' + v.station_id + '  ' + act + ' (' + kind + ')  at ' + fmt(v.at_minute, 1) + 'm</span></div>' + legHtml;
+      return '<div><span class="' + cls + '">' + escapeHtml(v.station_id) + '  ' + act + ' (' + kind + ')  at ' + fmt(v.at_minute, 1) + 'm</span></div>' + legHtml;
     }).join("");
     const rrs = st.reroutes.length ? '<span class="reroute-note"> · ⟳ reroutes: ' + st.reroutes.length + '</span>' : '';
-    const uns = st.unserved_stops.length ? '<span style="color:var(--red)"> · ⛔ unserved: ' + st.unserved_stops.join(",") + '</span>' : '';
+    const uns = st.unserved_stops.length ? '<span style="color:var(--red)"> · ⛔ unserved: ' + st.unserved_stops.map(escapeHtml).join(",") + '</span>' : '';
     return '<div class="van-box" style="border-color:' + color + '">' +
-      '<div class="van-header"><span>' + t.id + ' (load ' + truckLoad(st, simTime) + '/' + t.capacity + ')</span>' +
+      '<div class="van-header"><span>' + escapeHtml(t.id) + ' (load ' + truckLoad(st, simTime) + '/' + t.capacity + ')</span>' +
       '<span>' + fmt(st.minutes, 1) + ' min</span></div>' +
-      '<div class="van-sub">start ' + t.start_node_id + ' · distance ' + fmt(st.distance_km, 2) + ' km' + rrs + uns + '</div>' +
+      '<div class="van-sub">start ' + escapeHtml(t.start_node_id) + ' · distance ' + fmt(st.distance_km, 2) + ' km' + rrs + uns + '</div>' +
       '<div class="step-list">' + rows + '</div></div>';
   }).join("");
 }
@@ -983,10 +1040,14 @@ function loop(ts) {
   lastTs = ts;
   if (isRunning) {
     const speed = parseFloat(document.getElementById("sel-speed").value) || 1;
-    simTime += Math.min(2, dtSec * speed);
+    if (liveEngine) {
+      try { liveEngine.advanceTo(liveEngine.time + Math.min(2, dtSec * speed)); syncLive(); }
+      catch (err) { stopLiveError(err); }
+    } else simTime += Math.min(2, dtSec * speed);
     const makespan = simResult.ok ? simResult.metrics.makespan_minutes : 0;
-    if (simTime >= makespan) { simTime = makespan; isRunning = false; document.getElementById("btn-play").textContent = "✔ Done"; }
+    if (liveEngine ? (liveEngine.finished || !!liveError) : simTime >= makespan) { if (!liveEngine) simTime = makespan; isRunning = false; document.getElementById("btn-play").textContent = "✔ Done"; }
     updateUI();
+    if (liveError) showError("Live run: " + liveError);
   }
   draw();
   requestAnimationFrame(loop);
@@ -1018,6 +1079,7 @@ canvas.addEventListener("wheel", (e) => {
 }, { passive: false });
 canvas.addEventListener("click", (e) => {
   if (drag.moved) { drag.moved = false; return; }
+  if (!liveEngine || liveError) return;
   const rect = canvas.getBoundingClientRect();
   const mx = e.clientX - rect.left, my = e.clientY - rect.top;
   const toPx = getTransform().toPx;
@@ -1028,13 +1090,7 @@ canvas.addEventListener("click", (e) => {
     const d = distToSeg({ x: mx, y: my }, p1, p2);
     if (d < bestD) { bestD = d; best = pair; }
   });
-  if (!best) return;
-  const already = best.ids.every(id => manualClosures.includes(id));
-  if (already) manualClosures = manualClosures.filter(id => best.ids.indexOf(id) < 0);
-  else best.ids.forEach(id => { if (manualClosures.indexOf(id) < 0) manualClosures.push(id); });
-  simTime = 0; isRunning = false; lastTs = null;
-  document.getElementById("btn-play").textContent = "▶ Start";
-  rebuild();
+  if (best) handleLiveClosure(best.ids);
 });
 canvas.addEventListener("dblclick", () => resetView());
 canvas.addEventListener("mousemove", (e) => {
@@ -1058,7 +1114,7 @@ document.getElementById("btn-play").onclick = () => {
   isRunning = !isRunning; lastTs = null;
   document.getElementById("btn-play").textContent = isRunning ? "⏸ Pause" : "▶ Start";
 };
-document.getElementById("btn-reset").onclick = () => { simTime = 0; isRunning = false; lastTs = null; document.getElementById("btn-play").textContent = "▶ Start"; updateUI(); draw(); };
+document.getElementById("btn-reset").onclick = () => { if (liveEngine) { activateLive(); return; } simTime = 0; isRunning = false; lastTs = null; document.getElementById("btn-play").textContent = "▶ Start"; updateUI(); draw(); };
 document.getElementById("sel-theme").onchange = (e) => { themeMode = e.target.value; applyTheme(); };
 document.getElementById("vc-in").onclick = () => zoomAt(1.25, canvas.clientWidth / 2, canvas.clientHeight / 2);
 document.getElementById("vc-out").onclick = () => zoomAt(1 / 1.25, canvas.clientWidth / 2, canvas.clientHeight / 2);
@@ -1069,13 +1125,13 @@ document.getElementById("btn-show-ui").onclick = () => toggleFocus();
 document.getElementById("in-case").onchange = (e) => {
   const file = e.target.files.item(0); if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => { try { caseData = JSON.parse(ev.target.result); resetView(); initSim(true); } catch (err) { showError("Failed to read case JSON: " + err.message); } };
+  reader.onload = (ev) => { try { caseData = JSON.parse(ev.target.result); initSim(); resetView(); } catch (err) { showError("Failed to read case JSON: " + err.message); } };
   reader.readAsText(file); e.target.value = "";
 };
 document.getElementById("in-sol").onchange = (e) => {
   const file = e.target.files.item(0); if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => { try { const parsed = JSON.parse(ev.target.result); solutionData = parsed.routes ? parsed : { routes: parsed }; solutionName = file.name; initSim(false); } catch (err) { showError("Failed to read solution JSON: " + err.message); } };
+  reader.onload = (ev) => { try { const parsed = JSON.parse(ev.target.result); solutionData = parsed.routes ? parsed : { routes: parsed }; solutionName = file.name; initSim(); } catch (err) { showError("Failed to read solution JSON: " + err.message); } };
   reader.readAsText(file); e.target.value = "";
 };
 document.addEventListener("keydown", (e) => {
@@ -1088,11 +1144,121 @@ document.addEventListener("keydown", (e) => {
 });
 window.addEventListener("resize", () => { resizeCanvas(); draw(); });
 
+
+/* Role 4: live bridge. The inherited evaluateV2 remains static verification only. */
+function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function selectedRouter() { return window.teamRouter || ScooterLive.demoRouter; }
+function selectedEngine() { return window.teamSimulation || ScooterLive.LiveSimulation; }
+function stopLiveError(err) {
+  isRunning = false; liveError = err.message;
+  document.getElementById("btn-play").textContent = "▶ Start";
+  showError("Live run: " + liveError);
+}
+function activateLive() {
+  isRunning = false; liveEngine = null; liveView = null; liveError = "";
+  closureFeedback.textContent = "";
+  try {
+    if (!caseData || !solutionData) throw Error("Load a Case JSON and a Solution JSON first.");
+    ensureCoords(caseData); buildGraph(caseData);
+    const Engine = selectedEngine();
+    liveEngine = new Engine(caseData, solutionData, selectedRouter());
+    simTime = 0; lastTs = null; prevSimTime = -0.001; activeActions = [];
+    document.getElementById("btn-play").textContent = "▶ Start";
+    document.getElementById("lbl-case").textContent = caseData.id;
+    document.getElementById("lbl-solution").textContent = solutionName;
+    document.getElementById("lbl-period").textContent = caseData.period;
+    document.getElementById("lbl-deadline").textContent = caseData.deadline_minutes;
+    syncLive(); applyTheme();
+  } catch (err) { stopLiveError(err); }
+}
+function syncLive() {
+  simTime = liveEngine.time;
+  liveView = liveEngine.forecast();
+  // Only past and currently observed closures influence this forecast.
+  simResult = {ok: true, states: liveView.states, stations: idx(caseData.stations), metrics: liveView.metrics()};
+  for (const [id, st] of Object.entries(simResult.states)) st.reroutes = liveEngine.states[id].reroutes;
+  simResult.metrics.reroute_count = liveEngine.metrics().reroute_count;
+  effectiveEvents = liveEngine.closures;
+  buildTimelines(); updateUI(); draw();
+}
+function loadLiveDemo(automatic) {
+  const demo = JSON.parse(JSON.stringify(ROLE4_DEMOS[scenarioSelect.value]));
+  caseData = demo.caseData;
+  if (!automatic) caseData.events = [];
+  solutionData = demo.solution;
+  solutionName = "planner.py · " + caseData.id;
+  document.getElementById("sel-speed").value = caseData.nodes.length <= 5 ? "1" : "5";
+  activateLive(); resetView();
+}
+function handleLiveClosure(ids) {
+  if (liveEngine.time <= 0) {
+    closureFeedback.textContent = "Use Step +1 min or start the simulation first.";
+    return;
+  }
+  try {
+    ScooterLive.ensureRoadIsFree(liveEngine.states, ids);
+    liveEngine.closeRoad(ids);
+    closureFeedback.textContent = "";
+  } catch (err) {
+    closureFeedback.textContent = err.message;
+    return;
+  }
+  try {
+    syncLive();
+  } catch (err) { stopLiveError(err); }
+}
+function updateLivePanel() {
+  const live = !!liveEngine, finished = live && liveEngine.finished;
+  document.getElementById("btn-play").disabled = !!liveError;
+  document.getElementById("metrics-heading").textContent = live && !finished ? "2 · Forecast with known closures" : "2 · Final metrics";
+  document.getElementById("live-status").textContent = live ? (finished ? "Live run finished" : "Live run · t=" + fmt(liveEngine.time, 2)) + " · " + selectedRouter().name : "Verify JSON · evaluator router";
+  document.getElementById("btn-step").disabled = !live || finished || !!liveError;
+  const closeButton = document.getElementById("btn-close");
+  closeButton.hidden = !EDGES.X_D || !EDGES.D_X;
+  closeButton.disabled = !live || finished || liveEngine.time <= 0 || liveEngine.closed.has("X_D") || !!liveError;
+  document.getElementById("btn-export").disabled = !finished || !liveEngine.metrics().complete || !!liveError;
+  const log = document.getElementById("live-log");
+  log.replaceChildren();
+  if (!live) return;
+  const rows = liveEngine.log.slice(-40);
+  for (const item of rows) {
+    let message = "";
+    if (item.type === "closure") message = "Road closure: " + item.edge_ids.join(", ");
+    if (item.type === "reroute") message = item.truck_id + " at " + item.node_id + ": " + item.old_edge_ids.join(" → ") + " ⇒ " + (item.new_edge_ids === null ? "no path" : item.new_edge_ids.join(" → "));
+    if (item.type === "finish_edge") message = item.truck_id + " finishes occupied edge " + item.edge_id + " until t=" + item.arrive_minute;
+    if (item.type === "stop") message = item.truck_id + " · " + item.station_id + " · drop " + item.drop + ", pickup " + item.pickup + " · load " + item.load_after;
+    if (item.type === "unreachable") message = item.truck_id + ": no path to " + item.station_id;
+    if (item.type === "deadline") message = item.truck_id + ": next edge exceeds the deadline";
+    const row = document.createElement("div"); row.textContent = "t=" + fmt(item.at_minute, 2) + " · " + message; log.append(row);
+  }
+  const actual = liveEngine.metrics();
+  const row = document.createElement("p"); row.textContent = "Current: deficit " + actual.unmet_target + ", travelled " + fmt(actual.distance_km, 2) + " km. " + (finished ? "Final metrics." : "Figures below are forecasts; future closures are still unknown."); log.prepend(row);
+}
+function downloadJson(name, data) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}));
+  const link = document.createElement("a"); link.href = url; link.download = name; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+scenarioSelect.onchange = () => loadLiveDemo(false);
+document.getElementById("btn-demo").onclick = () => loadLiveDemo(false);
+document.getElementById("btn-auto-demo").onclick = () => loadLiveDemo(true);
+document.getElementById("btn-live").onclick = activateLive;
+document.getElementById("btn-static").onclick = initSim;
+document.getElementById("btn-step").onclick = () => {
+  isRunning = false; document.getElementById("btn-play").textContent = "▶ Start";
+  try { liveEngine.advanceTo(liveEngine.time + 1); syncLive(); } catch (err) { stopLiveError(err); }
+};
+document.getElementById("btn-close").onclick = () => handleLiveClosure(["X_D", "D_X"]);
+document.getElementById("btn-export").onclick = () => {
+  try { downloadJson("role4-run.json", {caseData: liveEngine.exportCase(), solution: liveEngine.exportSolution(), metrics: liveEngine.metrics(), events: liveEngine.log, router: selectedRouter().name}); }
+  catch (err) { stopLiveError(err); }
+};
+
 /* ------------------------------ boot ------------------------------ */
 (function boot() {
   try {
     resizeCanvas();
-    initSim(true);
+    loadLiveDemo(false);
   } catch (err) {
     showError("Init error: " + err.message);
   }

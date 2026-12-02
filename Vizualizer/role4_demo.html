@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scooter Rebalancing Visualizer</title>
+<style>
+  body[data-theme="light"] {
+    --bg-grad: radial-gradient(1200px 820px at 18% 8%, #fffbe6, #e8f3ff 55%, #d6e8ff);
+    --surface: #ffffff; --surface-2: #f6f9fd; --border: #e2e8f0; --border-strong: #cbd5e1;
+    --text: #0f172a; --text-soft: #475569; --muted: #64748b;
+    --accent: #2563eb; --accent-soft: #e8f0ff;
+    --green: #059669; --red: #dc2626; --amber: #d97706; --purple: #7c3aed;
+    --grid: rgba(15,23,42,0.05); --node-fill: #ffffff; --btn-text: #ffffff;
+    --icon-line: rgba(15,23,42,0.55); --wheel: #111827;
+    --shadow-sm: 0 1px 2px rgba(15,23,42,.06), 0 1px 3px rgba(15,23,42,.05);
+    --shadow-md: 0 6px 18px rgba(15,23,42,.09), 0 2px 5px rgba(15,23,42,.05);
+    color-scheme: light;
+  }
+  body[data-theme="morning"] {
+    --bg-grad: radial-gradient(1200px 820px at 16% 6%, #ffe3ec, #ffe9d6 50%, #ffd9c2);
+    --surface: #ffffff; --surface-2: #f7faff; --border: #e6e1d6; --border-strong: #d3cbb9;
+    --text: #1f2437; --text-soft: #55597a; --muted: #7a7d9a;
+    --accent: #2563eb; --accent-soft: #fff0e2;
+    --green: #059669; --red: #dc2626; --amber: #ea580c; --purple: #7c3aed;
+    --grid: rgba(31,36,55,0.05); --node-fill: #ffffff; --btn-text: #ffffff;
+    --icon-line: rgba(31,36,55,0.55); --wheel: #111827;
+    --shadow-sm: 0 1px 2px rgba(31,36,55,.07), 0 1px 3px rgba(31,36,55,.05);
+    --shadow-md: 0 6px 18px rgba(31,36,55,.10), 0 2px 5px rgba(31,36,55,.05);
+    color-scheme: light;
+  }
+  body[data-theme="evening"] {
+    --bg-grad: radial-gradient(1200px 820px at 18% 8%, #4a3560, #2a2350 52%, #191733);
+    --surface: rgba(44,42,84,.86); --surface-2: rgba(58,55,106,.72);
+    --border: rgba(140,124,196,.26); --border-strong: rgba(170,150,225,.44);
+    --text: #f3f0fb; --text-soft: #cdc6ec; --muted: #a49ecf;
+    --accent: #fb923c; --accent-soft: rgba(251,146,60,.18);
+    --green: #34d399; --red: #fb7185; --amber: #fbbf24; --purple: #c084fc;
+    --grid: rgba(255,255,255,0.05); --node-fill: #2c2a54; --btn-text: #2a1502;
+    --icon-line: rgba(243,240,251,0.62); --wheel: #0b1020;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.30), 0 1px 3px rgba(0,0,0,.22);
+    --shadow-md: 0 8px 22px rgba(0,0,0,.38), 0 3px 7px rgba(0,0,0,.24);
+    color-scheme: dark;
+  }
+  body[data-theme="dark"] {
+    --bg-grad:
+      radial-gradient(1.4px 1.4px at 12% 18%, rgba(255,255,255,.55), transparent 55%),
+      radial-gradient(1.6px 1.6px at 28% 42%, rgba(255,214,232,.55), transparent 55%),
+      radial-gradient(1.2px 1.2px at 44% 12%, rgba(200,220,255,.55), transparent 55%),
+      radial-gradient(1.8px 1.8px at 62% 30%, rgba(220,205,255,.50), transparent 55%),
+      radial-gradient(1.2px 1.2px at 78% 16%, rgba(255,255,255,.50), transparent 55%),
+      radial-gradient(1.5px 1.5px at 88% 44%, rgba(255,240,200,.50), transparent 55%),
+      radial-gradient(1.3px 1.3px at 8% 62%, rgba(200,220,255,.50), transparent 55%),
+      radial-gradient(1.6px 1.6px at 22% 78%, rgba(255,214,232,.50), transparent 55%),
+      radial-gradient(1.2px 1.2px at 38% 58%, rgba(255,255,255,.50), transparent 55%),
+      radial-gradient(1.7px 1.7px at 54% 72%, rgba(220,205,255,.50), transparent 55%),
+      radial-gradient(1.3px 1.3px at 70% 62%, rgba(255,255,255,.50), transparent 55%),
+      radial-gradient(1.5px 1.5px at 84% 78%, rgba(200,220,255,.50), transparent 55%),
+      radial-gradient(1.2px 1.2px at 16% 34%, rgba(255,255,255,.45), transparent 55%),
+      radial-gradient(1.4px 1.4px at 50% 24%, rgba(255,214,232,.45), transparent 55%),
+      radial-gradient(1.2px 1.2px at 66% 48%, rgba(255,255,255,.45), transparent 55%),
+      radial-gradient(1.5px 1.5px at 92% 28%, rgba(220,205,255,.45), transparent 55%),
+      radial-gradient(1.3px 1.3px at 34% 88%, rgba(255,255,255,.45), transparent 55%),
+      radial-gradient(1.4px 1.4px at 76% 90%, rgba(255,240,200,.45), transparent 55%),
+      radial-gradient(1200px 820px at 18% 8%, #0e1626, #070b15 55%, #04060c);
+    --surface: rgba(15,23,42,.90); --surface-2: rgba(30,41,59,.72);
+    --border: rgba(51,65,85,.70); --border-strong: rgba(71,85,105,.95);
+    --text: #e6ecf5; --text-soft: #aab6c8; --muted: #7b8aa1;
+    --accent: #3b82f6; --accent-soft: rgba(59,130,246,.16);
+    --green: #10b981; --red: #ef4444; --amber: #f59e0b; --purple: #a855f7;
+    --grid: rgba(148,163,184,0.07); --node-fill: #0f172a; --btn-text: #ffffff;
+    --icon-line: rgba(230,236,245,0.62); --wheel: #0b1020;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.40), 0 1px 3px rgba(0,0,0,.30);
+    --shadow-md: 0 8px 22px rgba(0,0,0,.50), 0 3px 7px rgba(0,0,0,.32);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg-grad); color: var(--text); display: flex; height: 100vh; overflow: hidden;
+    font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; transition: background .35s, color .25s; }
+  #canvas-wrap { flex: 1; position: relative; display: flex; flex-direction: column; min-width: 0; }
+  canvas { flex: 1; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  canvas.grabbing { cursor: grabbing; }
+
+  #topbar { position: absolute; top: 14px; left: 14px; right: 14px; background: var(--surface);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border);
+    border-radius: 14px; padding: 9px 13px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    box-shadow: var(--shadow-md); z-index: 10; }
+  .brand { display:flex; align-items:center; gap:8px; font-weight:800; margin-right:4px; }
+  .brand .dot { width:10px; height:10px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  #viewctl { position:absolute; left:14px; bottom:14px; display:flex; gap:6px; z-index:10; }
+  #viewctl button { width:38px; height:38px; padding:0; border-radius:10px; font-size:16px; font-weight:800; }
+  #btn-show-ui { position: absolute; top: 14px; right: 14px; z-index: 30; display: none; }
+  body.focus #sidebar, body.focus #topbar { display: none; }
+  body.focus #btn-show-ui { display: inline-flex; align-items: center; justify-content: center; }
+
+  button { background: var(--accent); color: var(--btn-text); border: none; padding: 8px 15px; border-radius: 9px;
+    font-weight: 700; cursor: pointer; font-size: 13px; font-family: inherit; box-shadow: var(--shadow-sm);
+    transition: filter .15s, transform .05s, box-shadow .15s; }
+  button:hover { filter: brightness(1.06); box-shadow: var(--shadow-md); }
+  button:active { transform: translateY(1px); }
+  button.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); }
+  button.secondary:hover { border-color: var(--muted); filter:none; }
+
+  .badge { background: var(--surface-2); padding: 5px 11px; border-radius: 9px; font-size: 12px;
+    border: 1px solid var(--border); color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .badge b { color: var(--text); font-weight: 800; }
+  .badge .pill { display:inline-block; padding:1px 7px; border-radius:7px; background:var(--accent-soft); color:var(--accent); font-weight:800; }
+  select { font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; outline: none; color: var(--text);
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; }
+  .spacer { margin-left: auto; }
+
+  #sidebar { width: 400px; background: var(--surface); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 14px; gap: 12px; overflow-y: auto; height: 100vh;
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  #sidebar::-webkit-scrollbar { width: 9px; }
+  #sidebar::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 5px; }
+
+  .card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 13px; box-shadow: var(--shadow-sm); }
+  .card h3 { font-size: 11px; text-transform: uppercase; color: var(--muted); margin-bottom: 11px; letter-spacing: .9px; font-weight: 800; }
+  .card.routes { height: 340px; display: flex; flex-direction: column; }
+  .card.routes #route-sheets { overflow-y: auto; flex: 1; padding-right: 4px; }
+  .card.routes #route-sheets::-webkit-scrollbar { width: 8px; }
+  .card.routes #route-sheets::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .metric { background: var(--surface); padding: 10px 11px; border-radius: 10px; border: 1px solid var(--border); }
+  .metric .val { font-size: 19px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .metric .lbl { font-size: 10px; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: .3px; font-weight: 700; }
+  .metric .sub { font-size: 10.5px; color: var(--text-soft); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .file-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .file-btn { flex: 1; background: var(--surface); text-align: center; padding: 9px 8px; border-radius: 10px; font-size: 12px;
+    cursor: pointer; border: 1.5px dashed var(--border-strong); font-weight: 700; color: var(--muted);
+    display: flex; align-items: center; justify-content: center; gap: 5px; user-select: none; }
+  .file-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  input[type="file"] { display: none; }
+  .row-btns { display:flex; gap:8px; }
+  .row-btns button { flex:1; font-size:12px; }
+
+  .legend { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; font-size:12px; color:var(--text-soft); }
+  .legend .li { display:flex; align-items:center; gap:8px; }
+  .legend svg { flex:none; }
+
+  .alloc-row { display:flex; gap:8px; align-items:baseline; margin-bottom:6px; font-size:12.5px; }
+  .alloc-van { font-weight:800; min-width:30px; }
+  .alloc-zones { color:var(--text-soft); }
+
+  .van-box { border-left: 3px solid var(--accent); padding: 8px 0 8px 11px; margin-bottom: 10px; font-size: 12.5px;
+    background: var(--surface); border-radius: 0 10px 10px 0; }
+  .van-header { font-weight: 800; margin-bottom: 3px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .van-sub { font-size: 11.5px; color: var(--muted); margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+  .step-list { color: var(--text-soft); line-height: 1.7; word-break: break-word; font-size: 12px; }
+  .step-active { color: var(--amber); font-weight: 800; background: var(--accent-soft); padding: 2px 6px; border-radius: 5px; border: 1px solid var(--amber); }
+  .step-done { opacity: .45; }
+  .leg { color: var(--muted); font-size: 11px; margin: 1px 0 5px 0; font-variant-numeric: tabular-nums; }
+  .reroute-note { color: var(--amber); font-weight: 700; }
+
+  .error-banner { background: color-mix(in srgb, var(--red) 16%, transparent); border: 1px solid var(--red); color: var(--red);
+    padding: 9px 11px; border-radius: 10px; font-size: 12px; display: none; font-weight: 600; line-height: 1.45; }
+  .empty-note { font-size: 12px; color: var(--muted); font-style: italic; padding: 4px 0; }
+
+  .live-note {font-size:14px; line-height:1.5; color:var(--text-soft); margin:8px 0;}
+  .live-buttons {display:flex; flex-wrap:wrap; gap:7px; margin:9px 0;}
+  .live-buttons button {font-size:14px; padding:9px;}
+  #live-log {font-size:14px; line-height:1.5; max-height:220px; overflow:auto; overflow-wrap:anywhere;}
+  #live-status {font-size:14px; font-weight:700; color:var(--accent);}
+  #closure-feedback {color:var(--amber); font-size:14px; line-height:1.5;}
+  @media(max-width:850px) {body {display:block; overflow:auto;} #canvas-wrap {height:65vh; min-height:420px;} #sidebar {width:100%; height:auto; box-sizing:border-box;} #topbar {flex-wrap:wrap;} }
+</style>
+</head>
+<body data-theme="light">
+
+<div id="canvas-wrap">
+  <div id="topbar">
+    <div class="brand"><span class="dot"></span>Scooter Rebalancer</div>
+    <button id="btn-play">▶ Start</button>
+    <button id="btn-reset" class="secondary">↺ Reset</button>
+    <div class="badge">Case: <b id="lbl-case">demo</b></div>
+    <div class="badge">Solution: <b id="lbl-solution">—</b></div>
+    <div class="badge">Period: <span class="pill" id="lbl-period">morning</span></div>
+    <div class="badge">Deadline: <b id="lbl-deadline">180</b> min</div>
+    <div class="badge">Time: <b id="lbl-time">0.0</b> min</div>
+    <div class="badge">Speed:
+      <select id="sel-speed">
+        <option value="1">1x</option>
+        <option value="5" selected>5x</option>
+        <option value="15">15x</option>
+        <option value="40">40x</option>
+        <option value="100">100x</option>
+      </select>
+    </div>
+    <div class="badge">Theme:
+      <select id="sel-theme">
+        <option value="auto" selected>Auto</option>
+        <option value="morning">Morning</option>
+        <option value="light">Day</option>
+        <option value="evening">Evening</option>
+        <option value="dark">Night</option>
+      </select>
+    </div>
+    <div class="spacer"></div>
+    <button id="btn-focus" class="secondary" title="Hide panels (H)">⛶ Panels</button>
+  </div>
+  <canvas id="map"></canvas>
+  <div id="viewctl">
+    <button id="vc-in" class="secondary" title="Zoom in">＋</button>
+    <button id="vc-out" class="secondary" title="Zoom out">−</button>
+    <button id="vc-fit" class="secondary" title="Fit to screen">⤢</button>
+  </div>
+  <button id="btn-show-ui" class="secondary" title="Show panels (H)">⛶ Panels</button>
+</div>
+
+<div id="sidebar">
+  <div class="card">
+    <h3>Live demo · role 4</h3>
+    <div id="live-status" role="status">Loading</div>
+    <p class="live-note">
+      <label for="sel-scenario">Scenario</label>
+      <select id="sel-scenario">
+        <option value="edge_closure_detour">Small · 2 vans</option>
+        <option value="medium_evening_s98">Medium · 3 vans</option>
+        <option value="hard_evening_s45">Hard · 5 vans</option>
+      </select>
+    </p>
+    <div class="live-buttons">
+      <button id="btn-demo">Manual demo</button>
+      <button id="btn-auto-demo" class="secondary">Scheduled demo</button>
+      <button id="btn-live" class="secondary">Run JSON live</button>
+      <button id="btn-static" class="secondary">Verify JSON</button>
+      <button id="btn-step" class="secondary">Step +1 min</button>
+      <button id="btn-close">Close X–D</button>
+      <button id="btn-export" class="secondary">Download result</button>
+    </div>
+    <p class="live-note">Advance the live run, then click an unoccupied road to close both directions. Dashed lines show the previous remaining path.</p>
+    <div id="closure-feedback" role="status"></div>
+    <div id="live-log" aria-label="Event log"></div>
+  </div>
+  <div class="card">
+    <h3>1 · Benchmark input</h3>
+    <div class="file-row">
+      <label class="file-btn">📂 Case JSON<input type="file" id="in-case" accept=".json"></label>
+      <label class="file-btn">🚚 Solution JSON<input type="file" id="in-sol" accept=".json"></label>
+    </div>
+    <div id="err-box" class="error-banner" style="margin-top:10px;"></div>
+  </div>
+
+  <div class="card">
+    <h3 id="metrics-heading">2 · Benchmark results</h3>
+    <div class="metric-grid">
+      <div class="metric">
+        <div class="val" id="m-complete" style="color:var(--green)">—</div>
+        <div class="lbl">Complete</div>
+        <div class="sub" id="m-complete-sub">unmet 0 · served · empty</div>
+      </div>
+      <div class="metric">
+        <div class="val" id="m-makespan" style="color:var(--accent)">0.0 min</div>
+        <div class="lbl">Metric 1 · max van time</div>
+        <div class="sub" id="m-makespan-sub">live: 0.0 min</div>
+      </div>
+      <div class="metric">
+        <div class="val" id="m-dist" style="color:var(--text)">0.0 km</div>
+        <div class="lbl">Metric 2 · total distance</div>
+      </div>
+      <div class="metric">
+        <div class="val" id="m-unmet" style="color:var(--red)">0</div>
+        <div class="lbl">Unmet target</div>
+        <div class="sub" id="m-unmet-sub">coverage 100%</div>
+      </div>
+      <div class="metric">
+        <div class="val" id="m-reroutes" style="color:var(--amber)">0</div>
+        <div class="lbl">Reroutes</div>
+        <div class="sub" id="m-reroutes-sub">due to closures</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>3 · Legend</h3>
+    <div class="legend">
+      <div class="li">
+        <svg width="22" height="18" viewBox="0 0 22 18"><circle cx="11" cy="9" r="7.5" fill="none" stroke="#16a34a" stroke-width="3"/><circle cx="11" cy="9" r="2" fill="#16a34a"/></svg>
+        Balanced
+      </div>
+      <div class="li">
+        <svg width="22" height="18" viewBox="0 0 22 18"><circle cx="11" cy="9" r="3" fill="#64748b"/></svg>
+        Intersection (no station)
+      </div>
+      <div class="li">
+        <svg width="22" height="18" viewBox="0 0 22 18"><circle cx="11" cy="9" r="7.5" fill="none" stroke="#ef4444" stroke-width="3"/><circle cx="11" cy="9" r="2" fill="#ef4444"/></svg>
+        Deficit (needs scooters)
+      </div>
+      <div class="li">
+        <svg width="24" height="18" viewBox="0 0 24 18"><rect x="1" y="5" width="12" height="7" rx="1.5" fill="#fb923c"/><path d="M13 7h4l3 3v2h-7z" fill="#fb923c"/><circle cx="5" cy="13" r="2" fill="#111827"/><circle cx="16" cy="13" r="2" fill="#111827"/></svg>
+        Truck
+      </div>
+      <div class="li">
+        <svg width="22" height="18" viewBox="0 0 22 18"><circle cx="11" cy="9" r="7.5" fill="none" stroke="#2563eb" stroke-width="3"/><circle cx="11" cy="9" r="2" fill="#2563eb"/></svg>
+        Surplus (extra scooters)
+      </div>
+      <div class="li">
+        <svg width="22" height="18" viewBox="0 0 22 18"><path d="M2 9h18" stroke="#ff2b2b" stroke-width="3.5" stroke-dasharray="4 3"/></svg>
+        Closed road
+      </div>
+      <div class="li"><span style="color:#f59e0b;font-weight:800;font-size:16px;width:22px;text-align:center;display:inline-block">⟳</span>Reroute</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>4 · Allocation plan (van → zones)</h3>
+    <div id="alloc-plan"><div class="empty-note">No plan.</div></div>
+  </div>
+
+  <div class="card routes">
+    <h3>5 · Route sheets</h3>
+    <div id="route-sheets"></div>
+  </div>
+</div>
+
+<script>
+/* Role 4 demo runtime. No dependencies; works in a browser and in Node.
+ * Replace the router adapter with participant 2's synchronous implementation.
+ * The reference evaluator and its fastestPath are deliberately not called here.
+ */
+(function (root) {
+  "use strict";
+  const copy = value => JSON.parse(JSON.stringify(value));
+  const EPS = 1e-9;
+  const index = items => Object.fromEntries(items.map(item => [item.id, item]));
+
+  function ensureRoadIsFree(states, edgeIds) {
+    const van = Object.values(states).find(state => edgeIds.includes(state.active?.edge_id));
+    if (van) throw Error("Road occupied by " + van.truck_id + ". Try again after it leaves.");
+  }
+
+  const demoRouter = {
+    name: "Demo Dijkstra · replaceable adapter",
+    path({caseData, source, target, closed}) {
+      const outgoing = {};
+      for (const edge of caseData.edges) (outgoing[edge.from] ||= []).push(edge);
+      const queue = [[0, 0, source]], best = new Map([[source, [0, 0]]]), parent = new Map();
+      while (queue.length) {
+        queue.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2].localeCompare(b[2]));
+        const [minutes, km, node] = queue.shift(), known = best.get(node);
+        if (minutes !== known[0] || km !== known[1]) continue;
+        if (node === target) {
+          const edges = [];
+          for (let cursor = target; cursor !== source;) {
+            const edge = parent.get(cursor); edges.unshift(edge.id); cursor = edge.from;
+          }
+          return {edge_ids: edges, minutes, km};
+        }
+        for (const edge of outgoing[node] || []) {
+          if (closed.has(edge.id)) continue;
+          const cost = [minutes + edge.travel_minutes[caseData.period], km + edge.distance_km];
+          const old = best.get(edge.to) || [Infinity, Infinity];
+          if (cost[0] < old[0] || (cost[0] === old[0] && cost[1] < old[1])) {
+            best.set(edge.to, cost); parent.set(edge.to, edge); queue.push([...cost, edge.to]);
+          }
+        }
+      }
+      return null;
+    }
+  };
+
+  class LiveSimulation {
+    constructor(caseData, solution, router = demoRouter) {
+      if (!caseData || caseData.version !== 2 || !Array.isArray(caseData.edges) || !Array.isArray(caseData.stations) || !Array.isArray(caseData.trucks) || !Number.isFinite(caseData.deadline_minutes) || caseData.deadline_minutes <= 0) throw Error("Expected a valid version 2 case.");
+      for (const edge of caseData.edges) {
+        if (!Number.isFinite(edge.distance_km) || edge.distance_km <= 0 || !Number.isFinite(edge.travel_minutes?.[caseData.period]) || edge.travel_minutes[caseData.period] <= 0) throw Error("Edge weights must be positive and finite.");
+      }
+      if (!solution || Object.keys(solution).join() !== "routes" || !Array.isArray(solution.routes)) throw Error("Expected {routes: [...]}.");
+      this.caseData = copy(caseData); this.solution = copy(solution); this.router = router;
+      this.edges = index(caseData.edges); this.stations = index(caseData.stations);
+      this.stock = Object.fromEntries(caseData.stations.map(s => [s.id, s.available]));
+      this.events = copy(caseData.events || []).sort((a, b) => a.at_minute - b.at_minute);
+      this.nextEvent = 0; this.time = 0; this.closed = new Set(); this.log = []; this.closures = [];
+      this.states = Object.create(null); this.plans = Object.create(null);
+      if (!solution || Object.keys(solution).join() !== "routes" || !Array.isArray(solution.routes)) throw Error("Expected {routes: [...]}.");
+      const trucks = index(caseData.trucks);
+      for (const route of solution.routes) {
+        if (!trucks[route.truck_id] || this.plans[route.truck_id] || !Array.isArray(route.stops)) throw Error("Unknown or duplicate truck, or invalid stops.");
+        for (const stop of route.stops) {
+          if (!this.stations[stop.station_id] || [stop.pickup === undefined ? 0 : stop.pickup, stop.drop === undefined ? 0 : stop.drop].some(n => !Number.isInteger(n) || n < 0)) throw Error("Invalid stop or scooter quantity.");
+        }
+        this.plans[route.truck_id] = route.stops;
+      }
+      for (const truck of caseData.trucks) {
+        this.states[truck.id] = {truck_id: truck.id, node: truck.start_node_id, load: truck.initial_load || 0,
+          capacity: truck.capacity, minutes: 0, distance_km: 0, edge_ids: [], traversals: [], visits: [],
+          stop_index: 0, leg_start: 0, remaining: null, active: null, reroutes: [], unserved_stops: [], done: false};
+      }
+      this._scheduled();
+      for (const state of this._ordered()) this._dispatch(state);
+    }
+    _ordered() { return Object.keys(this.states).sort().map(id => this.states[id]); }
+    _log(type, data) { this.log.push({at_minute: this.time, type, ...data}); }
+    _scheduled() {
+      while (this.nextEvent < this.events.length && this.events[this.nextEvent].at_minute <= this.time + EPS) {
+        this._close(this.events[this.nextEvent++].edge_ids, "scheduled");
+      }
+    }
+    _close(ids, origin) {
+      const fresh = ids.filter(id => !this.closed.has(id));
+      if (fresh.some(id => !this.edges[id])) throw Error("Unknown road closure edge.");
+      if (!fresh.length) return;
+      fresh.forEach(id => this.closed.add(id));
+      const event = {at_minute: this.time, edge_ids: [...fresh], origin};
+      this.closures.push(event); this._log("closure", {edge_ids: [...fresh], origin});
+      for (const state of this._ordered()) {
+        if (state.active && fresh.includes(state.active.edge_id)) this._log("finish_edge", {
+          truck_id: state.truck_id, edge_id: state.active.edge_id, arrive_minute: state.active.arrive_minute});
+      }
+    }
+    closeRoad(ids) {
+      if (this.finished) throw Error("This run is finished. Start a new live run.");
+      if (this.time <= 0) throw Error("Start the simulation first: closure time must be positive.");
+      const edges = [...new Set(ids)];
+      ensureRoadIsFree(this.states, edges);
+      this._close(edges, "manual");
+      return this;
+    }
+    _path(state, target) {
+      // Future event times are intentionally not visible to the router.
+      const routingCase = {...this.caseData, events: []};
+      const result = this.router.path({caseData: routingCase, source: state.node, target,
+        closed: new Set(this.closed), departure_minute: this.time});
+      if (result === null) return null;
+      if (!result || !Array.isArray(result.edge_ids)) throw Error("Router must return {edge_ids: [...]} or null.");
+      let node = state.node;
+      for (const id of result.edge_ids) {
+        const edge = this.edges[id];
+        if (!edge || edge.from !== node || this.closed.has(id)) throw Error("Router returned a disconnected/closed edge: " + id);
+        node = edge.to;
+      }
+      if (node !== target) throw Error("Router path does not reach destination.");
+      return [...result.edge_ids];
+    }
+    _dispatch(state) {
+      if (state.active || state.done) return;
+      const stops = this.plans[state.truck_id] || [];
+      while (state.stop_index < stops.length) {
+        const stop = stops[state.stop_index], target = this.stations[stop.station_id].node_id;
+        if (state.node === target) {
+          const pickup = stop.pickup || 0, drop = stop.drop || 0;
+          if (drop > state.load || pickup > this.stock[stop.station_id] + drop || state.load - drop + pickup > state.capacity) throw Error(state.truck_id + ": invalid pickup or drop.");
+          state.load += pickup - drop; this.stock[stop.station_id] += drop - pickup;
+          const visit = {station_id: stop.station_id, at_minute: this.time, pickup, drop,
+            load_after: state.load, edges_traversed: state.edge_ids.length};
+          state.visits.push(visit); this._log("stop", {truck_id: state.truck_id, ...visit});
+          state.stop_index++; state.remaining = null; state.leg_start = state.edge_ids.length;
+          continue;
+        }
+        const previous = state.remaining;
+        {
+          // Recompute from each reached junction, just like the evaluator.
+          // This also resolves equal-time routes using the current suffix costs.
+          state.remaining = this._path(state, target);
+          if (previous !== null && previous.some(id => this.closed.has(id))) {
+            const change = {at_minute: this.time, node_id: state.node, station_id: stop.station_id,
+              old_edge_ids: [...previous], closed_edge_ids: previous.filter(id => this.closed.has(id)),
+              new_edge_ids: state.remaining === null ? null : [...state.remaining]};
+            state.reroutes.push(change); this._log("reroute", {truck_id: state.truck_id, ...change});
+          }
+        }
+        if (state.remaining === null) {
+          state.unserved_stops = stops.slice(state.stop_index).map(s => s.station_id);
+          state.done = true; this._log("unreachable", {truck_id: state.truck_id, station_id: stop.station_id}); return;
+        }
+        const id = state.remaining.shift(), edge = this.edges[id];
+        const arrival = this.time + edge.travel_minutes[this.caseData.period];
+        if (arrival > this.caseData.deadline_minutes + EPS) {
+          state.unserved_stops = stops.slice(state.stop_index).map(s => s.station_id);
+          state.done = true; this._log("deadline", {truck_id: state.truck_id}); return;
+        }
+        state.active = {edge_id: id, depart_minute: this.time, arrive_minute: arrival};
+        state.traversals.push({...state.active}); state.edge_ids.push(id);
+        return;
+      }
+      state.done = true;
+    }
+    advanceTo(targetTime) {
+      if (!Number.isFinite(targetTime) || targetTime < this.time - EPS) throw Error("Simulation time must move forward.");
+      while (true) {
+        const arrivals = this._ordered().filter(s => s.active).map(s => s.active.arrive_minute);
+        const eventTime = this.events[this.nextEvent]?.at_minute ?? Infinity;
+        const next = Math.min(eventTime, ...arrivals);
+        if (!Number.isFinite(next) || next > targetTime + EPS || this.finished) break;
+        this.time = next;
+        this._scheduled(); // Closures at a junction apply before the next departure.
+        for (const state of this._ordered()) {
+          if (state.active && state.active.arrive_minute <= this.time + EPS) {
+            const edge = this.edges[state.active.edge_id];
+            state.node = edge.to; state.distance_km += edge.distance_km; state.minutes = this.time; state.active = null;
+            this._dispatch(state);
+          }
+        }
+      }
+      if (!this.finished) this.time = Math.min(targetTime, this.caseData.deadline_minutes);
+      return this;
+    }
+    get finished() { return this._ordered().every(s => s.done); }
+    forecast() {
+      const clone = Object.assign(Object.create(LiveSimulation.prototype), this);
+      clone.states = copy(this.states); clone.stock = {...this.stock}; clone.log = copy(this.log);
+      clone.closed = new Set(this.closed); clone.closures = copy(this.closures);
+      clone.events = []; clone.nextEvent = 0;
+      clone.advanceTo(this.caseData.deadline_minutes);
+      return clone;
+    }
+    metrics() {
+      const states = this._ordered(), unmet = this.caseData.stations.reduce((sum, s) => sum + Math.max(0, s.target - this.stock[s.id]), 0);
+      const target = this.caseData.stations.reduce((sum, s) => sum + s.target, 0);
+      const distance = states.reduce((sum, s) => sum + s.distance_km + (s.active ? this.edges[s.active.edge_id].distance_km * Math.max(0, Math.min(1, (this.time - s.active.depart_minute) / (s.active.arrive_minute - s.active.depart_minute))) : 0), 0);
+      return {unmet_target: unmet, target_coverage: target ? 1 - unmet / target : 1,
+        distance_km: distance, makespan_minutes: Math.max(0, ...states.map(s => s.active ? this.time : s.minutes)),
+        reroute_count: states.reduce((sum, s) => sum + s.reroutes.length, 0),
+        complete: this.finished && unmet === 0 && states.every(s => !s.load && !s.unserved_stops.length)};
+    }
+    exportSolution() {
+      if (!this.metrics().complete) throw Error("Solution JSON export requires a complete solution: unfinished paths cannot be represented by stops.");
+      return {routes: this._ordered().filter(s => (this.plans[s.truck_id] || []).length).map(state => {
+        let previous = 0;
+        return {truck_id: state.truck_id, stops: state.visits.map(visit => {
+          const edge_ids = state.edge_ids.slice(previous, visit.edges_traversed); previous = visit.edges_traversed;
+          return {station_id: visit.station_id, pickup: visit.pickup, drop: visit.drop, edge_ids};
+        })};
+      })};
+    }
+    exportCase() { return {...copy(this.caseData), events: this.closures.map(({at_minute, edge_ids}) => ({at_minute, edge_ids}))}; }
+  }
+  const api = {LiveSimulation, demoRouter, ensureRoadIsFree};
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.ScooterLive = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+</script>
+<script>
+// Generated by build_demo.py.
+const ROLE4_DEMOS = {
+  "edge_closure_detour": {"caseData":{"version":2,"id":"edge_closure_detour","difficulty":"edge","period":"morning","day_type":"weekday","deadline_minutes":180,"synthetic":true,"distance_model":"weighted_graph","nodes":[{"id":"A","x_km":0,"y_km":0},{"id":"B","x_km":0,"y_km":1.4},{"id":"C","x_km":1.8,"y_km":1.4},{"id":"D","x_km":2.4,"y_km":0},{"id":"X","x_km":1.2,"y_km":0}],"edges":[{"id":"A_X","from":"A","to":"X","distance_km":1,"travel_minutes":{"morning":2,"daytime":2,"evening":2,"night":2}},{"id":"X_A","from":"X","to":"A","distance_km":1,"travel_minutes":{"morning":2,"daytime":2,"evening":2,"night":2}},{"id":"X_D","from":"X","to":"D","distance_km":1,"travel_minutes":{"morning":2,"daytime":2,"evening":10,"night":2}},{"id":"D_X","from":"D","to":"X","distance_km":1,"travel_minutes":{"morning":2,"daytime":2,"evening":2,"night":2}},{"id":"X_C","from":"X","to":"C","distance_km":1.2,"travel_minutes":{"morning":3,"daytime":3,"evening":3,"night":3}},{"id":"C_X","from":"C","to":"X","distance_km":1.2,"travel_minutes":{"morning":3,"daytime":3,"evening":3,"night":3}},{"id":"C_D","from":"C","to":"D","distance_km":1.2,"travel_minutes":{"morning":3,"daytime":3,"evening":3,"night":3}},{"id":"D_C","from":"D","to":"C","distance_km":1.2,"travel_minutes":{"morning":3,"daytime":3,"evening":3,"night":3}},{"id":"B_D","from":"B","to":"D","distance_km":1.5,"travel_minutes":{"morning":3,"daytime":3,"evening":3,"night":3}},{"id":"D_B","from":"D","to":"B","distance_km":1.5,"travel_minutes":{"morning":3,"daytime":3,"evening":3,"night":3}}],"stations":[{"id":"a","node_id":"A","available":6,"target":0},{"id":"b","node_id":"B","available":6,"target":0},{"id":"d","node_id":"D","available":138,"target":150}],"trucks":[{"id":"v0","start_node_id":"A","capacity":10,"initial_load":0},{"id":"v1","start_node_id":"B","capacity":10,"initial_load":0}],"events":[{"at_minute":1,"edge_ids":["X_D","D_X"]}]},"solution":{"routes":[{"truck_id":"v0","stops":[{"station_id":"a","pickup":6},{"station_id":"d","drop":6}]},{"truck_id":"v1","stops":[{"station_id":"b","pickup":6},{"station_id":"d","drop":6}]}]}},
+  "medium_evening_s98": {"caseData":{"version":2,"id":"medium_evening_s98","difficulty":"medium","period":"evening","day_type":"weekday","deadline_minutes":300,"synthetic":true,"distance_model":"weighted_graph","nodes":[{"id":"n000","x_km":0.0,"y_km":0.0},{"id":"n001","x_km":0.65,"y_km":0.0},{"id":"n002","x_km":1.3,"y_km":0.0},{"id":"n003","x_km":1.9500000000000002,"y_km":0.0},{"id":"n004","x_km":2.6,"y_km":0.0},{"id":"n005","x_km":3.25,"y_km":0.0},{"id":"n006","x_km":0.0,"y_km":0.65},{"id":"n007","x_km":0.65,"y_km":0.65},{"id":"n008","x_km":1.3,"y_km":0.65},{"id":"n009","x_km":1.9500000000000002,"y_km":0.65},{"id":"n010","x_km":2.6,"y_km":0.65},{"id":"n011","x_km":3.25,"y_km":0.65},{"id":"n012","x_km":0.0,"y_km":1.3},{"id":"n013","x_km":0.65,"y_km":1.3},{"id":"n014","x_km":1.3,"y_km":1.3},{"id":"n015","x_km":1.9500000000000002,"y_km":1.3},{"id":"n016","x_km":2.6,"y_km":1.3},{"id":"n017","x_km":3.25,"y_km":1.3},{"id":"n018","x_km":0.0,"y_km":1.9500000000000002},{"id":"n019","x_km":0.65,"y_km":1.9500000000000002},{"id":"n020","x_km":1.3,"y_km":1.9500000000000002},{"id":"n021","x_km":1.9500000000000002,"y_km":1.9500000000000002},{"id":"n022","x_km":2.6,"y_km":1.9500000000000002},{"id":"n023","x_km":3.25,"y_km":1.9500000000000002}],"edges":[{"id":"n000_n001","from":"n000","to":"n001","distance_km":0.94,"travel_minutes":{"morning":2.81,"daytime":1.83,"evening":3.11,"night":1.43}},{"id":"n001_n000","from":"n001","to":"n000","distance_km":0.94,"travel_minutes":{"morning":3.03,"daytime":1.55,"evening":2.84,"night":1.59}},{"id":"n000_n006","from":"n000","to":"n006","distance_km":0.89,"travel_minutes":{"morning":1.94,"daytime":2.19,"evening":2.54,"night":1.54}},{"id":"n006_n000","from":"n006","to":"n000","distance_km":0.89,"travel_minutes":{"morning":2.97,"daytime":1.75,"evening":2.26,"night":1.88}},{"id":"n001_n002","from":"n001","to":"n002","distance_km":0.91,"travel_minutes":{"morning":2.15,"daytime":2.16,"evening":2.57,"night":1.67}},{"id":"n002_n001","from":"n002","to":"n001","distance_km":0.91,"travel_minutes":{"morning":2.14,"daytime":2.08,"evening":3.18,"night":1.91}},{"id":"n001_n007","from":"n001","to":"n007","distance_km":0.93,"travel_minutes":{"morning":2.51,"daytime":1.51,"evening":2.76,"night":1.6}},{"id":"n007_n001","from":"n007","to":"n001","distance_km":0.93,"travel_minutes":{"morning":2.19,"daytime":2.02,"evening":3.08,"night":1.84}},{"id":"n002_n003","from":"n002","to":"n003","distance_km":1.0,"travel_minutes":{"morning":2.27,"daytime":1.98,"evening":2.65,"night":2.08}},{"id":"n003_n002","from":"n003","to":"n002","distance_km":1.0,"travel_minutes":{"morning":2.49,"daytime":2.2,"evening":3.41,"night":1.67}},{"id":"n002_n008","from":"n002","to":"n008","distance_km":0.74,"travel_minutes":{"morning":1.76,"daytime":1.47,"evening":2.28,"night":1.53}},{"id":"n008_n002","from":"n008","to":"n002","distance_km":0.74,"travel_minutes":{"morning":1.87,"daytime":1.3,"evening":2.35,"night":1.21}},{"id":"n003_n004","from":"n003","to":"n004","distance_km":0.77,"travel_minutes":{"morning":2.02,"daytime":1.76,"evening":2.64,"night":1.08}},{"id":"n004_n003","from":"n004","to":"n003","distance_km":0.77,"travel_minutes":{"morning":1.95,"daytime":1.24,"evening":2.56,"night":1.67}},{"id":"n003_n009","from":"n003","to":"n009","distance_km":0.74,"travel_minutes":{"morning":2.27,"daytime":1.84,"evening":2.52,"night":1.13}},{"id":"n009_n003","from":"n009","to":"n003","distance_km":0.74,"travel_minutes":{"morning":2.48,"daytime":1.48,"evening":2.05,"night":1.03}},{"id":"n004_n005","from":"n004","to":"n005","distance_km":0.86,"travel_minutes":{"morning":2.35,"daytime":2.17,"evening":2.7,"night":1.43}},{"id":"n005_n004","from":"n005","to":"n004","distance_km":0.86,"travel_minutes":{"morning":2.21,"daytime":1.88,"evening":2.86,"night":1.28}},{"id":"n004_n010","from":"n004","to":"n010","distance_km":0.7,"travel_minutes":{"morning":1.94,"daytime":1.14,"evening":1.89,"night":1.33}},{"id":"n010_n004","from":"n010","to":"n004","distance_km":0.7,"travel_minutes":{"morning":2.18,"daytime":1.63,"evening":1.67,"night":1.47}},{"id":"n005_n011","from":"n005","to":"n011","distance_km":0.85,"travel_minutes":{"morning":2.2,"daytime":2.09,"evening":2.97,"night":1.34}},{"id":"n011_n005","from":"n011","to":"n005","distance_km":0.85,"travel_minutes":{"morning":2.5,"daytime":1.58,"evening":2.21,"night":1.42}},{"id":"n006_n007","from":"n006","to":"n007","distance_km":0.88,"travel_minutes":{"morning":2.71,"daytime":1.47,"evening":3.12,"night":1.28}},{"id":"n007_n006","from":"n007","to":"n006","distance_km":0.88,"travel_minutes":{"morning":2.03,"daytime":2.06,"evening":2.15,"night":1.31}},{"id":"n006_n012","from":"n006","to":"n012","distance_km":0.99,"travel_minutes":{"morning":2.64,"daytime":2.12,"evening":3.41,"night":2.14}},{"id":"n012_n006","from":"n012","to":"n006","distance_km":0.99,"travel_minutes":{"morning":3.0,"daytime":2.4,"evening":2.41,"night":1.76}},{"id":"n007_n008","from":"n007","to":"n008","distance_km":0.78,"travel_minutes":{"morning":1.99,"daytime":1.5,"evening":2.83,"night":1.67}},{"id":"n008_n007","from":"n008","to":"n007","distance_km":0.78,"travel_minutes":{"morning":1.86,"daytime":1.96,"evening":1.82,"night":1.48}},{"id":"n007_n013","from":"n007","to":"n013","distance_km":0.68,"travel_minutes":{"morning":1.99,"daytime":1.15,"evening":2.14,"night":1.42}},{"id":"n013_n007","from":"n013","to":"n007","distance_km":0.68,"travel_minutes":{"morning":2.06,"daytime":1.17,"evening":1.81,"night":1.42}},{"id":"n008_n009","from":"n008","to":"n009","distance_km":0.67,"travel_minutes":{"morning":1.52,"daytime":1.56,"evening":2.0,"night":1.42}},{"id":"n009_n008","from":"n009","to":"n008","distance_km":0.67,"travel_minutes":{"morning":1.86,"daytime":1.3,"evening":1.74,"night":1.24}},{"id":"n008_n014","from":"n008","to":"n014","distance_km":0.9,"travel_minutes":{"morning":2.13,"daytime":2.12,"evening":2.15,"night":1.55}},{"id":"n014_n008","from":"n014","to":"n008","distance_km":0.9,"travel_minutes":{"morning":1.92,"daytime":1.53,"evening":2.89,"night":1.74}},{"id":"n009_n010","from":"n009","to":"n010","distance_km":0.98,"travel_minutes":{"morning":2.12,"daytime":2.26,"evening":3.01,"night":1.99}},{"id":"n010_n009","from":"n010","to":"n009","distance_km":0.98,"travel_minutes":{"morning":2.33,"daytime":2.31,"evening":2.9,"night":1.88}},{"id":"n009_n015","from":"n009","to":"n015","distance_km":0.83,"travel_minutes":{"morning":2.18,"daytime":1.4,"evening":2.39,"night":1.63}},{"id":"n015_n009","from":"n015","to":"n009","distance_km":0.83,"travel_minutes":{"morning":2.58,"daytime":1.79,"evening":2.6,"night":1.15}},{"id":"n010_n011","from":"n010","to":"n011","distance_km":0.85,"travel_minutes":{"morning":2.81,"daytime":1.5,"evening":2.03,"night":1.18}},{"id":"n011_n010","from":"n011","to":"n010","distance_km":0.85,"travel_minutes":{"morning":2.55,"daytime":1.93,"evening":2.57,"night":1.43}},{"id":"n010_n016","from":"n010","to":"n016","distance_km":0.94,"travel_minutes":{"morning":2.25,"daytime":1.88,"evening":2.48,"night":1.69}},{"id":"n016_n010","from":"n016","to":"n010","distance_km":0.94,"travel_minutes":{"morning":3.14,"daytime":1.91,"evening":3.36,"night":1.94}},{"id":"n011_n017","from":"n011","to":"n017","distance_km":0.95,"travel_minutes":{"morning":2.37,"daytime":2.17,"evening":2.29,"night":1.85}},{"id":"n017_n011","from":"n017","to":"n011","distance_km":0.95,"travel_minutes":{"morning":2.33,"daytime":2.37,"evening":2.95,"night":1.95}},{"id":"n012_n013","from":"n012","to":"n013","distance_km":0.91,"travel_minutes":{"morning":2.05,"daytime":1.83,"evening":2.34,"night":1.94}},{"id":"n013_n012","from":"n013","to":"n012","distance_km":0.91,"travel_minutes":{"morning":2.42,"daytime":2.09,"evening":2.8,"night":1.41}},{"id":"n012_n018","from":"n012","to":"n018","distance_km":0.97,"travel_minutes":{"morning":2.55,"daytime":1.94,"evening":2.63,"night":2.09}},{"id":"n018_n012","from":"n018","to":"n012","distance_km":0.97,"travel_minutes":{"morning":2.64,"daytime":2.31,"evening":3.46,"night":1.51}},{"id":"n013_n014","from":"n013","to":"n014","distance_km":0.74,"travel_minutes":{"morning":2.19,"daytime":1.56,"evening":2.11,"night":1.59}},{"id":"n014_n013","from":"n014","to":"n013","distance_km":0.74,"travel_minutes":{"morning":2.28,"daytime":1.65,"evening":1.86,"night":1.47}},{"id":"n013_n019","from":"n013","to":"n019","distance_km":0.86,"travel_minutes":{"morning":2.21,"daytime":2.12,"evening":2.51,"night":1.87}},{"id":"n019_n013","from":"n019","to":"n013","distance_km":0.86,"travel_minutes":{"morning":2.61,"daytime":1.93,"evening":2.69,"night":1.25}},{"id":"n014_n015","from":"n014","to":"n015","distance_km":0.8,"travel_minutes":{"morning":2.46,"daytime":1.96,"evening":2.73,"night":1.27}},{"id":"n015_n014","from":"n015","to":"n014","distance_km":0.8,"travel_minutes":{"morning":1.9,"daytime":1.73,"evening":1.96,"night":1.73}},{"id":"n014_n020","from":"n014","to":"n020","distance_km":0.67,"travel_minutes":{"morning":2.26,"daytime":1.2,"evening":1.78,"night":1.31}},{"id":"n020_n014","from":"n020","to":"n014","distance_km":0.67,"travel_minutes":{"morning":1.83,"daytime":1.5,"evening":2.4,"night":1.26}},{"id":"n015_n016","from":"n015","to":"n016","distance_km":1.03,"travel_minutes":{"morning":2.6,"daytime":1.87,"evening":2.87,"night":1.61}},{"id":"n016_n015","from":"n016","to":"n015","distance_km":1.03,"travel_minutes":{"morning":2.39,"daytime":2.3,"evening":3.01,"night":1.93}},{"id":"n015_n021","from":"n015","to":"n021","distance_km":0.78,"travel_minutes":{"morning":2.39,"daytime":1.45,"evening":2.77,"night":1.42}},{"id":"n021_n015","from":"n021","to":"n015","distance_km":0.78,"travel_minutes":{"morning":2.38,"daytime":1.64,"evening":2.44,"night":1.29}},{"id":"n016_n017","from":"n016","to":"n017","distance_km":0.71,"travel_minutes":{"morning":1.89,"daytime":1.19,"evening":1.87,"night":1.2}},{"id":"n017_n016","from":"n017","to":"n016","distance_km":0.71,"travel_minutes":{"morning":1.9,"daytime":1.33,"evening":2.24,"night":1.08}},{"id":"n016_n022","from":"n016","to":"n022","distance_km":0.72,"travel_minutes":{"morning":2.05,"daytime":1.6,"evening":2.4,"night":1.18}},{"id":"n022_n016","from":"n022","to":"n016","distance_km":0.72,"travel_minutes":{"morning":1.72,"daytime":1.4,"evening":1.86,"night":1.4}},{"id":"n017_n023","from":"n017","to":"n023","distance_km":0.95,"travel_minutes":{"morning":2.86,"daytime":2.36,"evening":2.98,"night":1.99}},{"id":"n023_n017","from":"n023","to":"n017","distance_km":0.95,"travel_minutes":{"morning":2.38,"daytime":2.28,"evening":2.52,"night":1.66}},{"id":"n018_n019","from":"n018","to":"n019","distance_km":0.68,"travel_minutes":{"morning":1.51,"daytime":1.63,"evening":1.93,"night":0.98}},{"id":"n019_n018","from":"n019","to":"n018","distance_km":0.68,"travel_minutes":{"morning":1.98,"daytime":1.16,"evening":2.43,"night":1.26}},{"id":"n019_n020","from":"n019","to":"n020","distance_km":0.83,"travel_minutes":{"morning":2.61,"daytime":2.03,"evening":2.19,"night":1.65}},{"id":"n020_n019","from":"n020","to":"n019","distance_km":0.83,"travel_minutes":{"morning":2.21,"daytime":1.63,"evening":2.83,"night":1.43}},{"id":"n020_n021","from":"n020","to":"n021","distance_km":0.78,"travel_minutes":{"morning":1.99,"daytime":1.37,"evening":2.04,"night":1.4}},{"id":"n021_n020","from":"n021","to":"n020","distance_km":0.78,"travel_minutes":{"morning":2.21,"daytime":1.85,"evening":2.01,"night":1.42}},{"id":"n021_n022","from":"n021","to":"n022","distance_km":0.78,"travel_minutes":{"morning":2.19,"daytime":1.84,"evening":2.11,"night":1.36}},{"id":"n022_n021","from":"n022","to":"n021","distance_km":0.78,"travel_minutes":{"morning":1.99,"daytime":1.56,"evening":2.04,"night":1.45}},{"id":"n022_n023","from":"n022","to":"n023","distance_km":0.72,"travel_minutes":{"morning":2.28,"daytime":1.6,"evening":1.96,"night":1.37}},{"id":"n023_n022","from":"n023","to":"n022","distance_km":0.72,"travel_minutes":{"morning":2.17,"daytime":1.43,"evening":2.4,"night":1.42}}],"stations":[{"id":"s000","node_id":"n000","kind":"residential","available":29,"target":22},{"id":"s001","node_id":"n001","kind":"transit","available":8,"target":3},{"id":"s002","node_id":"n002","kind":"business","available":8,"target":7},{"id":"s003","node_id":"n003","kind":"leisure","available":0,"target":3},{"id":"s004","node_id":"n004","kind":"residential","available":12,"target":17},{"id":"s005","node_id":"n007","kind":"transit","available":0,"target":1},{"id":"s006","node_id":"n008","kind":"business","available":0,"target":5},{"id":"s007","node_id":"n009","kind":"leisure","available":0,"target":2},{"id":"s008","node_id":"n010","kind":"residential","available":24,"target":31},{"id":"s009","node_id":"n011","kind":"transit","available":8,"target":3},{"id":"s010","node_id":"n012","kind":"business","available":16,"target":11},{"id":"s011","node_id":"n013","kind":"leisure","available":6,"target":3},{"id":"s012","node_id":"n014","kind":"residential","available":15,"target":27},{"id":"s013","node_id":"n015","kind":"transit","available":9,"target":3},{"id":"s014","node_id":"n016","kind":"business","available":10,"target":2},{"id":"s015","node_id":"n017","kind":"leisure","available":7,"target":2},{"id":"s016","node_id":"n019","kind":"residential","available":11,"target":19},{"id":"s017","node_id":"n020","kind":"transit","available":0,"target":2},{"id":"s018","node_id":"n022","kind":"business","available":10,"target":7},{"id":"s019","node_id":"n023","kind":"leisure","available":1,"target":4}],"trucks":[{"id":"v0","start_node_id":"n021","capacity":10,"initial_load":0},{"id":"v1","start_node_id":"n010","capacity":10,"initial_load":0},{"id":"v2","start_node_id":"n000","capacity":10,"initial_load":0}],"events":[{"at_minute":2,"edge_ids":["n006_n007","n007_n006"]}],"seed":98},"solution":{"routes":[{"truck_id":"v0","stops":[{"station_id":"s013","pickup":6},{"station_id":"s012","drop":6},{"station_id":"s011","pickup":3},{"station_id":"s012","drop":3},{"station_id":"s001","pickup":5},{"station_id":"s006","drop":5},{"station_id":"s002","pickup":1},{"station_id":"s007","drop":1},{"station_id":"s014","pickup":1},{"station_id":"s007","drop":1},{"station_id":"s015","pickup":1},{"station_id":"s016","drop":1}]},{"truck_id":"v1","stops":[{"station_id":"s014","pickup":7},{"station_id":"s008","drop":7},{"station_id":"s009","pickup":5},{"station_id":"s004","drop":5},{"station_id":"s018","pickup":3},{"station_id":"s019","drop":3},{"station_id":"s015","pickup":3},{"station_id":"s003","drop":3}]},{"truck_id":"v2","stops":[{"station_id":"s000","pickup":7},{"station_id":"s016","drop":7},{"station_id":"s010","pickup":3},{"station_id":"s012","drop":3},{"station_id":"s010","pickup":2},{"station_id":"s017","drop":2},{"station_id":"s015","pickup":1},{"station_id":"s005","drop":1}]}]}},
+  "hard_evening_s45": {"caseData":{"version":2,"id":"hard_evening_s45","difficulty":"hard","period":"evening","day_type":"weekday","deadline_minutes":300,"synthetic":true,"distance_model":"weighted_graph","nodes":[{"id":"n000","x_km":0.0,"y_km":0.0},{"id":"n001","x_km":0.65,"y_km":0.0},{"id":"n002","x_km":1.3,"y_km":0.0},{"id":"n003","x_km":1.9500000000000002,"y_km":0.0},{"id":"n004","x_km":2.6,"y_km":0.0},{"id":"n005","x_km":3.25,"y_km":0.0},{"id":"n006","x_km":3.9000000000000004,"y_km":0.0},{"id":"n007","x_km":4.55,"y_km":0.0},{"id":"n008","x_km":0.0,"y_km":0.65},{"id":"n009","x_km":0.65,"y_km":0.65},{"id":"n010","x_km":1.3,"y_km":0.65},{"id":"n011","x_km":1.9500000000000002,"y_km":0.65},{"id":"n012","x_km":2.6,"y_km":0.65},{"id":"n013","x_km":3.25,"y_km":0.65},{"id":"n014","x_km":3.9000000000000004,"y_km":0.65},{"id":"n015","x_km":4.55,"y_km":0.65},{"id":"n016","x_km":0.0,"y_km":1.3},{"id":"n017","x_km":0.65,"y_km":1.3},{"id":"n018","x_km":1.3,"y_km":1.3},{"id":"n019","x_km":1.9500000000000002,"y_km":1.3},{"id":"n020","x_km":2.6,"y_km":1.3},{"id":"n021","x_km":3.25,"y_km":1.3},{"id":"n022","x_km":3.9000000000000004,"y_km":1.3},{"id":"n023","x_km":4.55,"y_km":1.3},{"id":"n024","x_km":0.0,"y_km":1.9500000000000002},{"id":"n025","x_km":0.65,"y_km":1.9500000000000002},{"id":"n026","x_km":1.3,"y_km":1.9500000000000002},{"id":"n027","x_km":1.9500000000000002,"y_km":1.9500000000000002},{"id":"n028","x_km":2.6,"y_km":1.9500000000000002},{"id":"n029","x_km":3.25,"y_km":1.9500000000000002},{"id":"n030","x_km":3.9000000000000004,"y_km":1.9500000000000002},{"id":"n031","x_km":4.55,"y_km":1.9500000000000002},{"id":"n032","x_km":0.0,"y_km":2.6},{"id":"n033","x_km":0.65,"y_km":2.6},{"id":"n034","x_km":1.3,"y_km":2.6},{"id":"n035","x_km":1.9500000000000002,"y_km":2.6},{"id":"n036","x_km":2.6,"y_km":2.6},{"id":"n037","x_km":3.25,"y_km":2.6},{"id":"n038","x_km":3.9000000000000004,"y_km":2.6},{"id":"n039","x_km":4.55,"y_km":2.6},{"id":"n040","x_km":0.0,"y_km":3.25},{"id":"n041","x_km":0.65,"y_km":3.25},{"id":"n042","x_km":1.3,"y_km":3.25},{"id":"n043","x_km":1.9500000000000002,"y_km":3.25},{"id":"n044","x_km":2.6,"y_km":3.25},{"id":"n045","x_km":3.25,"y_km":3.25},{"id":"n046","x_km":3.9000000000000004,"y_km":3.25},{"id":"n047","x_km":4.55,"y_km":3.25},{"id":"n048","x_km":0.0,"y_km":3.9000000000000004},{"id":"n049","x_km":0.65,"y_km":3.9000000000000004},{"id":"n050","x_km":1.3,"y_km":3.9000000000000004},{"id":"n051","x_km":1.9500000000000002,"y_km":3.9000000000000004},{"id":"n052","x_km":2.6,"y_km":3.9000000000000004},{"id":"n053","x_km":3.25,"y_km":3.9000000000000004},{"id":"n054","x_km":3.9000000000000004,"y_km":3.9000000000000004},{"id":"n055","x_km":4.55,"y_km":3.9000000000000004},{"id":"n056","x_km":0.0,"y_km":4.55},{"id":"n057","x_km":0.65,"y_km":4.55},{"id":"n058","x_km":1.3,"y_km":4.55},{"id":"n059","x_km":1.9500000000000002,"y_km":4.55},{"id":"n060","x_km":2.6,"y_km":4.55},{"id":"n061","x_km":3.25,"y_km":4.55},{"id":"n062","x_km":3.9000000000000004,"y_km":4.55},{"id":"n063","x_km":4.55,"y_km":4.55}],"edges":[{"id":"n000_n001","from":"n000","to":"n001","distance_km":0.98,"travel_minutes":{"morning":2.9,"daytime":1.65,"evening":2.35,"night":1.45}},{"id":"n001_n000","from":"n001","to":"n000","distance_km":0.98,"travel_minutes":{"morning":2.83,"daytime":1.74,"evening":3.15,"night":2.04}},{"id":"n000_n008","from":"n000","to":"n008","distance_km":0.99,"travel_minutes":{"morning":3.06,"daytime":2.4,"evening":3.24,"night":1.87}},{"id":"n008_n000","from":"n008","to":"n000","distance_km":0.99,"travel_minutes":{"morning":2.63,"daytime":2.21,"evening":3.11,"night":1.77}},{"id":"n001_n002","from":"n001","to":"n002","distance_km":0.9,"travel_minutes":{"morning":2.58,"daytime":1.59,"evening":3.01,"night":1.76}},{"id":"n002_n001","from":"n002","to":"n001","distance_km":0.9,"travel_minutes":{"morning":2.33,"daytime":1.56,"evening":3.0,"night":1.4}},{"id":"n001_n009","from":"n001","to":"n009","distance_km":0.83,"travel_minutes":{"morning":2.55,"daytime":1.46,"evening":2.35,"night":1.16}},{"id":"n009_n001","from":"n009","to":"n001","distance_km":0.83,"travel_minutes":{"morning":1.91,"daytime":1.69,"evening":2.41,"night":1.36}},{"id":"n002_n003","from":"n002","to":"n003","distance_km":0.68,"travel_minutes":{"morning":1.67,"daytime":1.63,"evening":2.33,"night":1.17}},{"id":"n003_n002","from":"n003","to":"n002","distance_km":0.68,"travel_minutes":{"morning":1.72,"daytime":1.11,"evening":2.45,"night":1.25}},{"id":"n002_n010","from":"n002","to":"n010","distance_km":0.89,"travel_minutes":{"morning":2.09,"daytime":2.18,"evening":2.21,"night":1.32}},{"id":"n010_n002","from":"n010","to":"n002","distance_km":0.89,"travel_minutes":{"morning":1.96,"daytime":1.42,"evening":2.63,"night":1.66}},{"id":"n003_n004","from":"n003","to":"n004","distance_km":0.72,"travel_minutes":{"morning":2.24,"daytime":1.55,"evening":2.26,"night":1.04}},{"id":"n004_n003","from":"n004","to":"n003","distance_km":0.72,"travel_minutes":{"morning":1.59,"daytime":1.16,"evening":2.57,"night":1.35}},{"id":"n003_n011","from":"n003","to":"n011","distance_km":0.95,"travel_minutes":{"morning":2.98,"daytime":1.69,"evening":3.09,"night":1.68}},{"id":"n011_n003","from":"n011","to":"n003","distance_km":0.95,"travel_minutes":{"morning":2.5,"daytime":1.59,"evening":3.07,"night":1.6}},{"id":"n004_n005","from":"n004","to":"n005","distance_km":1.0,"travel_minutes":{"morning":2.94,"daytime":2.43,"evening":3.04,"night":1.54}},{"id":"n005_n004","from":"n005","to":"n004","distance_km":1.0,"travel_minutes":{"morning":2.14,"daytime":1.83,"evening":2.56,"night":1.59}},{"id":"n004_n012","from":"n004","to":"n012","distance_km":0.68,"travel_minutes":{"morning":1.57,"daytime":1.62,"evening":2.49,"night":1.1}},{"id":"n012_n004","from":"n012","to":"n004","distance_km":0.68,"travel_minutes":{"morning":1.66,"daytime":1.15,"evening":2.18,"night":1.42}},{"id":"n005_n006","from":"n005","to":"n006","distance_km":0.7,"travel_minutes":{"morning":1.86,"daytime":1.36,"evening":2.1,"night":1.5}},{"id":"n006_n005","from":"n006","to":"n005","distance_km":0.7,"travel_minutes":{"morning":2.3,"daytime":1.63,"evening":1.64,"night":1.09}},{"id":"n005_n013","from":"n005","to":"n013","distance_km":0.9,"travel_minutes":{"morning":1.95,"daytime":2.06,"evening":2.71,"night":1.27}},{"id":"n013_n005","from":"n013","to":"n005","distance_km":0.9,"travel_minutes":{"morning":2.42,"daytime":1.63,"evening":3.19,"night":1.84}},{"id":"n006_n007","from":"n006","to":"n007","distance_km":0.81,"travel_minutes":{"morning":2.5,"daytime":1.34,"evening":2.07,"night":1.44}},{"id":"n007_n006","from":"n007","to":"n006","distance_km":0.81,"travel_minutes":{"morning":2.09,"daytime":1.51,"evening":2.31,"night":1.44}},{"id":"n006_n014","from":"n006","to":"n014","distance_km":0.85,"travel_minutes":{"morning":2.35,"daytime":1.83,"evening":2.21,"night":1.55}},{"id":"n014_n006","from":"n014","to":"n006","distance_km":0.85,"travel_minutes":{"morning":2.15,"daytime":1.65,"evening":2.64,"night":1.63}},{"id":"n007_n015","from":"n007","to":"n015","distance_km":0.67,"travel_minutes":{"morning":1.45,"daytime":1.28,"evening":2.29,"night":1.1}},{"id":"n015_n007","from":"n015","to":"n007","distance_km":0.67,"travel_minutes":{"morning":1.48,"daytime":1.22,"evening":1.94,"night":1.1}},{"id":"n008_n009","from":"n008","to":"n009","distance_km":0.84,"travel_minutes":{"morning":2.47,"daytime":1.88,"evening":2.45,"night":1.65}},{"id":"n009_n008","from":"n009","to":"n008","distance_km":0.84,"travel_minutes":{"morning":2.11,"daytime":1.37,"evening":2.78,"night":1.3}},{"id":"n008_n016","from":"n008","to":"n016","distance_km":1.01,"travel_minutes":{"morning":2.88,"daytime":1.75,"evening":2.58,"night":1.61}},{"id":"n016_n008","from":"n016","to":"n008","distance_km":1.01,"travel_minutes":{"morning":3.38,"daytime":2.26,"evening":2.95,"night":2.0}},{"id":"n009_n010","from":"n009","to":"n010","distance_km":0.67,"travel_minutes":{"morning":2.05,"daytime":1.3,"evening":2.14,"night":1.02}},{"id":"n010_n009","from":"n010","to":"n009","distance_km":0.67,"travel_minutes":{"morning":2.01,"daytime":1.54,"evening":2.28,"night":1.02}},{"id":"n009_n017","from":"n009","to":"n017","distance_km":0.84,"travel_minutes":{"morning":2.68,"daytime":1.65,"evening":2.38,"night":1.27}},{"id":"n017_n009","from":"n017","to":"n009","distance_km":0.84,"travel_minutes":{"morning":2.52,"daytime":1.54,"evening":2.72,"night":1.69}},{"id":"n010_n011","from":"n010","to":"n011","distance_km":1.01,"travel_minutes":{"morning":3.36,"daytime":2.48,"evening":3.42,"night":1.83}},{"id":"n011_n010","from":"n011","to":"n010","distance_km":1.01,"travel_minutes":{"morning":2.77,"daytime":2.23,"evening":3.13,"night":2.13}},{"id":"n010_n018","from":"n010","to":"n018","distance_km":0.69,"travel_minutes":{"morning":1.55,"daytime":1.29,"evening":2.24,"night":1.44}},{"id":"n018_n010","from":"n018","to":"n010","distance_km":0.69,"travel_minutes":{"morning":1.79,"daytime":1.62,"evening":1.76,"night":1.17}},{"id":"n011_n012","from":"n011","to":"n012","distance_km":0.72,"travel_minutes":{"morning":1.66,"daytime":1.71,"evening":2.11,"night":1.19}},{"id":"n012_n011","from":"n012","to":"n011","distance_km":0.72,"travel_minutes":{"morning":2.4,"daytime":1.71,"evening":1.81,"night":1.2}},{"id":"n011_n019","from":"n011","to":"n019","distance_km":1.01,"travel_minutes":{"morning":2.85,"daytime":2.55,"evening":3.47,"night":1.41}},{"id":"n019_n011","from":"n019","to":"n011","distance_km":1.01,"travel_minutes":{"morning":2.69,"daytime":1.94,"evening":2.77,"night":2.16}},{"id":"n012_n013","from":"n012","to":"n013","distance_km":0.83,"travel_minutes":{"morning":2.34,"daytime":1.75,"evening":1.98,"night":1.47}},{"id":"n013_n012","from":"n013","to":"n012","distance_km":0.83,"travel_minutes":{"morning":2.79,"daytime":1.77,"evening":2.18,"night":1.42}},{"id":"n012_n020","from":"n012","to":"n020","distance_km":0.73,"travel_minutes":{"morning":2.36,"daytime":1.79,"evening":1.69,"night":1.03}},{"id":"n020_n012","from":"n020","to":"n012","distance_km":0.73,"travel_minutes":{"morning":1.62,"daytime":1.45,"evening":1.83,"night":1.32}},{"id":"n013_n014","from":"n013","to":"n014","distance_km":0.79,"travel_minutes":{"morning":1.74,"daytime":1.45,"evening":2.08,"night":1.52}},{"id":"n014_n013","from":"n014","to":"n013","distance_km":0.79,"travel_minutes":{"morning":2.53,"daytime":1.58,"evening":1.94,"night":1.61}},{"id":"n013_n021","from":"n013","to":"n021","distance_km":0.74,"travel_minutes":{"morning":1.95,"daytime":1.78,"evening":2.71,"night":1.05}},{"id":"n021_n013","from":"n021","to":"n013","distance_km":0.74,"travel_minutes":{"morning":1.67,"daytime":1.8,"evening":2.62,"night":1.07}},{"id":"n014_n015","from":"n014","to":"n015","distance_km":0.87,"travel_minutes":{"morning":2.85,"daytime":1.66,"evening":2.54,"night":1.23}},{"id":"n015_n014","from":"n015","to":"n014","distance_km":0.87,"travel_minutes":{"morning":2.16,"daytime":1.81,"evening":2.18,"night":1.34}},{"id":"n014_n022","from":"n014","to":"n022","distance_km":0.91,"travel_minutes":{"morning":2.18,"daytime":2.15,"evening":2.82,"night":1.52}},{"id":"n022_n014","from":"n022","to":"n014","distance_km":0.91,"travel_minutes":{"morning":2.37,"daytime":1.61,"evening":2.86,"night":1.81}},{"id":"n015_n023","from":"n015","to":"n023","distance_km":0.99,"travel_minutes":{"morning":3.1,"daytime":1.68,"evening":3.08,"night":1.61}},{"id":"n023_n015","from":"n023","to":"n015","distance_km":0.99,"travel_minutes":{"morning":3.15,"daytime":2.15,"evening":2.43,"night":1.37}},{"id":"n016_n017","from":"n016","to":"n017","distance_km":0.9,"travel_minutes":{"morning":2.14,"daytime":1.82,"evening":2.76,"night":1.84}},{"id":"n017_n016","from":"n017","to":"n016","distance_km":0.9,"travel_minutes":{"morning":3.01,"daytime":1.83,"evening":2.99,"night":1.5}},{"id":"n016_n024","from":"n016","to":"n024","distance_km":0.73,"travel_minutes":{"morning":2.3,"daytime":1.51,"evening":1.81,"night":1.36}},{"id":"n024_n016","from":"n024","to":"n016","distance_km":0.73,"travel_minutes":{"morning":1.75,"daytime":1.57,"evening":2.45,"night":1.07}},{"id":"n017_n018","from":"n017","to":"n018","distance_km":0.96,"travel_minutes":{"morning":2.85,"daytime":1.58,"evening":3.03,"night":1.65}},{"id":"n018_n017","from":"n018","to":"n017","distance_km":0.96,"travel_minutes":{"morning":2.74,"daytime":1.59,"evening":3.35,"night":2.05}},{"id":"n017_n025","from":"n017","to":"n025","distance_km":1.03,"travel_minutes":{"morning":3.38,"daytime":2.32,"evening":3.73,"night":1.93}},{"id":"n025_n017","from":"n025","to":"n017","distance_km":1.03,"travel_minutes":{"morning":2.51,"daytime":1.97,"evening":2.49,"night":2.15}},{"id":"n018_n019","from":"n018","to":"n019","distance_km":0.76,"travel_minutes":{"morning":1.93,"daytime":1.21,"evening":1.84,"night":1.4}},{"id":"n019_n018","from":"n019","to":"n018","distance_km":0.76,"travel_minutes":{"morning":1.94,"daytime":1.7,"evening":1.87,"night":1.27}},{"id":"n018_n026","from":"n018","to":"n026","distance_km":0.99,"travel_minutes":{"morning":2.91,"daytime":1.95,"evening":2.67,"night":1.87}},{"id":"n026_n018","from":"n026","to":"n018","distance_km":0.99,"travel_minutes":{"morning":2.78,"daytime":1.93,"evening":3.62,"night":2.14}},{"id":"n019_n020","from":"n019","to":"n020","distance_km":1.0,"travel_minutes":{"morning":3.28,"daytime":1.84,"evening":2.92,"night":2.05}},{"id":"n020_n019","from":"n020","to":"n019","distance_km":1.0,"travel_minutes":{"morning":3.04,"daytime":1.84,"evening":2.63,"night":1.41}},{"id":"n019_n027","from":"n019","to":"n027","distance_km":0.98,"travel_minutes":{"morning":2.28,"daytime":1.89,"evening":2.31,"night":2.08}},{"id":"n027_n019","from":"n027","to":"n019","distance_km":0.98,"travel_minutes":{"morning":2.46,"daytime":1.75,"evening":2.47,"night":1.43}},{"id":"n020_n021","from":"n020","to":"n021","distance_km":0.98,"travel_minutes":{"morning":3.3,"daytime":1.89,"evening":3.12,"night":1.71}},{"id":"n021_n020","from":"n021","to":"n020","distance_km":0.98,"travel_minutes":{"morning":3.1,"daytime":2.35,"evening":3.23,"night":1.43}},{"id":"n020_n028","from":"n020","to":"n028","distance_km":0.9,"travel_minutes":{"morning":3.0,"daytime":1.61,"evening":2.78,"night":1.67}},{"id":"n028_n020","from":"n028","to":"n020","distance_km":0.9,"travel_minutes":{"morning":2.02,"daytime":1.72,"evening":3.03,"night":1.96}},{"id":"n021_n022","from":"n021","to":"n022","distance_km":0.75,"travel_minutes":{"morning":1.76,"daytime":1.56,"evening":1.75,"night":1.56}},{"id":"n022_n021","from":"n022","to":"n021","distance_km":0.75,"travel_minutes":{"morning":2.37,"daytime":1.66,"evening":2.47,"night":1.6}},{"id":"n021_n029","from":"n021","to":"n029","distance_km":0.96,"travel_minutes":{"morning":2.88,"daytime":1.64,"evening":3.15,"night":1.61}},{"id":"n029_n021","from":"n029","to":"n021","distance_km":0.96,"travel_minutes":{"morning":2.66,"daytime":1.57,"evening":3.16,"night":1.34}},{"id":"n022_n023","from":"n022","to":"n023","distance_km":0.93,"travel_minutes":{"morning":2.0,"daytime":1.77,"evening":2.16,"night":1.74}},{"id":"n023_n022","from":"n023","to":"n022","distance_km":0.93,"travel_minutes":{"morning":2.73,"daytime":2.02,"evening":2.51,"night":1.36}},{"id":"n022_n030","from":"n022","to":"n030","distance_km":0.71,"travel_minutes":{"morning":1.81,"daytime":1.64,"evening":1.78,"night":1.19}},{"id":"n030_n022","from":"n030","to":"n022","distance_km":0.71,"travel_minutes":{"morning":1.96,"daytime":1.79,"evening":1.98,"night":1.21}},{"id":"n023_n031","from":"n023","to":"n031","distance_km":0.9,"travel_minutes":{"morning":2.2,"daytime":1.86,"evening":2.52,"night":1.38}},{"id":"n031_n023","from":"n031","to":"n023","distance_km":0.9,"travel_minutes":{"morning":2.34,"daytime":1.67,"evening":2.39,"night":1.25}},{"id":"n024_n025","from":"n024","to":"n025","distance_km":0.81,"travel_minutes":{"morning":1.77,"daytime":1.78,"evening":2.35,"night":1.33}},{"id":"n025_n024","from":"n025","to":"n024","distance_km":0.81,"travel_minutes":{"morning":2.25,"daytime":1.87,"evening":2.78,"night":1.62}},{"id":"n024_n032","from":"n024","to":"n032","distance_km":0.99,"travel_minutes":{"morning":2.38,"daytime":2.48,"evening":2.66,"night":1.44}},{"id":"n032_n024","from":"n032","to":"n024","distance_km":0.99,"travel_minutes":{"morning":2.46,"daytime":2.34,"evening":3.61,"night":1.52}},{"id":"n025_n026","from":"n025","to":"n026","distance_km":0.93,"travel_minutes":{"morning":2.36,"daytime":1.65,"evening":2.42,"night":1.7}},{"id":"n026_n025","from":"n026","to":"n025","distance_km":0.93,"travel_minutes":{"morning":2.06,"daytime":2.31,"evening":2.36,"night":1.47}},{"id":"n025_n033","from":"n025","to":"n033","distance_km":0.98,"travel_minutes":{"morning":2.54,"daytime":1.92,"evening":2.47,"night":2.09}},{"id":"n033_n025","from":"n033","to":"n025","distance_km":0.98,"travel_minutes":{"morning":2.88,"daytime":2.39,"evening":2.3,"night":1.98}},{"id":"n026_n027","from":"n026","to":"n027","distance_km":0.8,"travel_minutes":{"morning":1.96,"daytime":1.28,"evening":2.48,"night":1.26}},{"id":"n027_n026","from":"n027","to":"n026","distance_km":0.8,"travel_minutes":{"morning":2.62,"daytime":1.97,"evening":2.66,"night":1.24}},{"id":"n026_n034","from":"n026","to":"n034","distance_km":0.74,"travel_minutes":{"morning":1.6,"daytime":1.22,"evening":2.1,"night":1.21}},{"id":"n034_n026","from":"n034","to":"n026","distance_km":0.74,"travel_minutes":{"morning":1.88,"daytime":1.46,"evening":1.77,"night":1.35}},{"id":"n027_n028","from":"n027","to":"n028","distance_km":0.97,"travel_minutes":{"morning":3.14,"daytime":1.82,"evening":2.31,"night":1.73}},{"id":"n028_n027","from":"n028","to":"n027","distance_km":0.97,"travel_minutes":{"morning":3.01,"daytime":2.08,"evening":2.8,"night":1.76}},{"id":"n027_n035","from":"n027","to":"n035","distance_km":0.74,"travel_minutes":{"morning":2.06,"daytime":1.38,"evening":2.53,"night":1.15}},{"id":"n035_n027","from":"n035","to":"n027","distance_km":0.74,"travel_minutes":{"morning":1.62,"daytime":1.82,"evening":1.86,"night":1.49}},{"id":"n028_n029","from":"n028","to":"n029","distance_km":0.95,"travel_minutes":{"morning":2.11,"daytime":2.39,"evening":2.23,"night":1.4}},{"id":"n029_n028","from":"n029","to":"n028","distance_km":0.95,"travel_minutes":{"morning":2.42,"daytime":1.89,"evening":3.45,"night":1.58}},{"id":"n028_n036","from":"n028","to":"n036","distance_km":0.85,"travel_minutes":{"morning":2.02,"daytime":2.14,"evening":2.13,"night":1.23}},{"id":"n036_n028","from":"n036","to":"n028","distance_km":0.85,"travel_minutes":{"morning":2.54,"daytime":2.08,"evening":2.32,"night":1.7}},{"id":"n029_n030","from":"n029","to":"n030","distance_km":0.67,"travel_minutes":{"morning":1.89,"daytime":1.46,"evening":1.64,"night":1.44}},{"id":"n030_n029","from":"n030","to":"n029","distance_km":0.67,"travel_minutes":{"morning":2.03,"daytime":1.21,"evening":2.26,"night":1.34}},{"id":"n029_n037","from":"n029","to":"n037","distance_km":0.69,"travel_minutes":{"morning":1.57,"daytime":1.36,"evening":1.82,"night":1.2}},{"id":"n037_n029","from":"n037","to":"n029","distance_km":0.69,"travel_minutes":{"morning":1.55,"daytime":1.58,"evening":1.6,"night":1.08}},{"id":"n030_n031","from":"n030","to":"n031","distance_km":1.02,"travel_minutes":{"morning":2.84,"daytime":1.94,"evening":3.54,"night":2.11}},{"id":"n031_n030","from":"n031","to":"n030","distance_km":1.02,"travel_minutes":{"morning":3.06,"daytime":1.69,"evening":2.4,"night":2.17}},{"id":"n030_n038","from":"n030","to":"n038","distance_km":0.82,"travel_minutes":{"morning":2.51,"daytime":1.68,"evening":2.41,"night":1.22}},{"id":"n038_n030","from":"n038","to":"n030","distance_km":0.82,"travel_minutes":{"morning":1.91,"daytime":1.87,"evening":1.93,"night":1.69}},{"id":"n031_n039","from":"n031","to":"n039","distance_km":0.93,"travel_minutes":{"morning":2.2,"daytime":2.01,"evening":3.4,"night":1.95}},{"id":"n039_n031","from":"n039","to":"n031","distance_km":0.93,"travel_minutes":{"morning":2.0,"daytime":2.06,"evening":2.99,"night":1.98}},{"id":"n032_n033","from":"n032","to":"n033","distance_km":0.89,"travel_minutes":{"morning":2.71,"daytime":1.91,"evening":2.29,"night":1.38}},{"id":"n033_n032","from":"n033","to":"n032","distance_km":0.89,"travel_minutes":{"morning":2.62,"daytime":1.79,"evening":2.38,"night":1.78}},{"id":"n032_n040","from":"n032","to":"n040","distance_km":0.68,"travel_minutes":{"morning":2.03,"daytime":1.12,"evening":2.47,"night":0.96}},{"id":"n040_n032","from":"n040","to":"n032","distance_km":0.68,"travel_minutes":{"morning":1.94,"daytime":1.42,"evening":1.74,"night":1.01}},{"id":"n033_n034","from":"n033","to":"n034","distance_km":0.96,"travel_minutes":{"morning":2.09,"daytime":1.69,"evening":2.79,"night":1.46}},{"id":"n034_n033","from":"n034","to":"n033","distance_km":0.96,"travel_minutes":{"morning":3.13,"daytime":1.64,"evening":2.9,"night":1.33}},{"id":"n033_n041","from":"n033","to":"n041","distance_km":0.78,"travel_minutes":{"morning":1.95,"daytime":1.32,"evening":2.47,"night":1.69}},{"id":"n041_n033","from":"n041","to":"n033","distance_km":0.78,"travel_minutes":{"morning":2.07,"daytime":1.74,"evening":2.43,"night":1.7}},{"id":"n034_n035","from":"n034","to":"n035","distance_km":0.93,"travel_minutes":{"morning":2.34,"daytime":2.13,"evening":2.71,"night":1.91}},{"id":"n035_n034","from":"n035","to":"n034","distance_km":0.93,"travel_minutes":{"morning":3.04,"daytime":1.56,"evening":3.33,"night":1.52}},{"id":"n034_n042","from":"n034","to":"n042","distance_km":0.79,"travel_minutes":{"morning":2.61,"daytime":1.37,"evening":2.06,"night":1.43}},{"id":"n042_n034","from":"n042","to":"n034","distance_km":0.79,"travel_minutes":{"morning":2.2,"daytime":1.77,"evening":2.73,"night":1.69}},{"id":"n035_n036","from":"n035","to":"n036","distance_km":0.68,"travel_minutes":{"morning":1.45,"daytime":1.42,"evening":2.1,"night":1.08}},{"id":"n036_n035","from":"n036","to":"n035","distance_km":0.68,"travel_minutes":{"morning":2.28,"daytime":1.34,"evening":1.73,"night":1.31}},{"id":"n035_n043","from":"n035","to":"n043","distance_km":0.84,"travel_minutes":{"morning":2.81,"daytime":1.46,"evening":2.47,"night":1.54}},{"id":"n043_n035","from":"n043","to":"n035","distance_km":0.84,"travel_minutes":{"morning":2.29,"daytime":1.91,"evening":3.09,"night":1.33}},{"id":"n036_n037","from":"n036","to":"n037","distance_km":0.86,"travel_minutes":{"morning":2.56,"daytime":1.65,"evening":2.93,"night":1.66}},{"id":"n037_n036","from":"n037","to":"n036","distance_km":0.86,"travel_minutes":{"morning":2.78,"daytime":1.51,"evening":2.86,"night":1.24}},{"id":"n036_n044","from":"n036","to":"n044","distance_km":0.94,"travel_minutes":{"morning":2.59,"daytime":2.19,"evening":2.31,"night":1.78}},{"id":"n044_n036","from":"n044","to":"n036","distance_km":0.94,"travel_minutes":{"morning":3.17,"daytime":1.59,"evening":2.84,"night":1.94}},{"id":"n037_n038","from":"n037","to":"n038","distance_km":0.93,"travel_minutes":{"morning":3.11,"daytime":1.82,"evening":2.34,"night":1.6}},{"id":"n038_n037","from":"n038","to":"n037","distance_km":0.93,"travel_minutes":{"morning":2.5,"daytime":2.12,"evening":2.76,"night":1.5}},{"id":"n037_n045","from":"n037","to":"n045","distance_km":0.77,"travel_minutes":{"morning":2.12,"daytime":1.25,"evening":2.12,"night":1.43}},{"id":"n045_n037","from":"n045","to":"n037","distance_km":0.77,"travel_minutes":{"morning":1.78,"daytime":1.7,"evening":2.59,"night":1.22}},{"id":"n038_n039","from":"n038","to":"n039","distance_km":0.8,"travel_minutes":{"morning":2.49,"daytime":1.3,"evening":2.09,"night":1.58}},{"id":"n039_n038","from":"n039","to":"n038","distance_km":0.8,"travel_minutes":{"morning":1.92,"daytime":1.28,"evening":2.32,"night":1.34}},{"id":"n038_n046","from":"n038","to":"n046","distance_km":0.69,"travel_minutes":{"morning":2.26,"daytime":1.69,"evening":1.63,"night":1.3}},{"id":"n046_n038","from":"n046","to":"n038","distance_km":0.69,"travel_minutes":{"morning":2.07,"daytime":1.12,"evening":1.85,"night":1.46}},{"id":"n039_n047","from":"n039","to":"n047","distance_km":0.71,"travel_minutes":{"morning":2.34,"daytime":1.74,"evening":2.27,"night":1.17}},{"id":"n047_n039","from":"n047","to":"n039","distance_km":0.71,"travel_minutes":{"morning":1.54,"daytime":1.4,"evening":2.43,"night":1.08}},{"id":"n040_n041","from":"n040","to":"n041","distance_km":0.92,"travel_minutes":{"morning":2.45,"daytime":2.03,"evening":3.22,"night":1.46}},{"id":"n041_n040","from":"n041","to":"n040","distance_km":0.92,"travel_minutes":{"morning":2.61,"daytime":1.62,"evening":2.94,"night":1.87}},{"id":"n040_n048","from":"n040","to":"n048","distance_km":0.91,"travel_minutes":{"morning":2.07,"daytime":1.68,"evening":2.61,"night":1.63}},{"id":"n048_n040","from":"n048","to":"n040","distance_km":0.91,"travel_minutes":{"morning":2.3,"daytime":1.78,"evening":3.17,"night":1.67}},{"id":"n041_n042","from":"n041","to":"n042","distance_km":0.76,"travel_minutes":{"morning":1.77,"daytime":1.64,"evening":1.79,"night":1.11}},{"id":"n042_n041","from":"n042","to":"n041","distance_km":0.76,"travel_minutes":{"morning":2.3,"daytime":1.67,"evening":1.96,"night":1.39}},{"id":"n041_n049","from":"n041","to":"n049","distance_km":0.66,"travel_minutes":{"morning":1.84,"daytime":1.63,"evening":1.89,"night":0.98}},{"id":"n049_n041","from":"n049","to":"n041","distance_km":0.66,"travel_minutes":{"morning":1.91,"daytime":1.46,"evening":1.77,"night":0.96}},{"id":"n042_n043","from":"n042","to":"n043","distance_km":0.85,"travel_minutes":{"morning":2.3,"daytime":1.59,"evening":2.63,"night":1.32}},{"id":"n043_n042","from":"n043","to":"n042","distance_km":0.85,"travel_minutes":{"morning":2.04,"daytime":1.87,"evening":3.08,"night":1.39}},{"id":"n042_n050","from":"n042","to":"n050","distance_km":0.76,"travel_minutes":{"morning":2.49,"daytime":1.33,"evening":2.27,"night":1.18}},{"id":"n050_n042","from":"n050","to":"n042","distance_km":0.76,"travel_minutes":{"morning":1.98,"daytime":1.5,"evening":2.66,"night":1.42}},{"id":"n043_n044","from":"n043","to":"n044","distance_km":0.82,"travel_minutes":{"morning":2.14,"daytime":1.43,"evening":2.29,"night":1.43}},{"id":"n044_n043","from":"n044","to":"n043","distance_km":0.82,"travel_minutes":{"morning":1.8,"daytime":1.38,"evening":2.5,"night":1.3}},{"id":"n043_n051","from":"n043","to":"n051","distance_km":0.85,"travel_minutes":{"morning":2.39,"daytime":1.72,"evening":2.58,"night":1.44}},{"id":"n051_n043","from":"n051","to":"n043","distance_km":0.85,"travel_minutes":{"morning":2.35,"daytime":2.02,"evening":2.12,"night":1.53}},{"id":"n044_n045","from":"n044","to":"n045","distance_km":0.87,"travel_minutes":{"morning":2.21,"daytime":1.88,"evening":2.34,"night":1.42}},{"id":"n045_n044","from":"n045","to":"n044","distance_km":0.87,"travel_minutes":{"morning":2.41,"daytime":2.04,"evening":2.2,"night":1.75}},{"id":"n044_n052","from":"n044","to":"n052","distance_km":0.69,"travel_minutes":{"morning":1.69,"daytime":1.42,"evening":2.38,"night":1.1}},{"id":"n052_n044","from":"n052","to":"n044","distance_km":0.69,"travel_minutes":{"morning":1.98,"daytime":1.36,"evening":2.22,"night":1.21}},{"id":"n045_n046","from":"n045","to":"n046","distance_km":0.71,"travel_minutes":{"morning":1.72,"daytime":1.18,"evening":2.6,"night":1.23}},{"id":"n046_n045","from":"n046","to":"n045","distance_km":0.71,"travel_minutes":{"morning":1.88,"daytime":1.22,"evening":2.12,"night":1.22}},{"id":"n045_n053","from":"n045","to":"n053","distance_km":0.95,"travel_minutes":{"morning":2.54,"daytime":1.91,"evening":3.35,"night":1.6}},{"id":"n053_n045","from":"n053","to":"n045","distance_km":0.95,"travel_minutes":{"morning":2.5,"daytime":1.92,"evening":2.3,"night":1.4}},{"id":"n046_n047","from":"n046","to":"n047","distance_km":1.02,"travel_minutes":{"morning":2.4,"daytime":1.75,"evening":3.62,"night":2.17}},{"id":"n047_n046","from":"n047","to":"n046","distance_km":1.02,"travel_minutes":{"morning":3.43,"daytime":2.23,"evening":2.38,"night":1.62}},{"id":"n046_n054","from":"n046","to":"n054","distance_km":0.79,"travel_minutes":{"morning":2.37,"daytime":1.38,"evening":2.16,"night":1.7}},{"id":"n054_n046","from":"n054","to":"n046","distance_km":0.79,"travel_minutes":{"morning":2.52,"daytime":1.43,"evening":2.24,"night":1.47}},{"id":"n047_n055","from":"n047","to":"n055","distance_km":0.7,"travel_minutes":{"morning":2.14,"daytime":1.3,"evening":2.03,"night":1.15}},{"id":"n055_n047","from":"n055","to":"n047","distance_km":0.7,"travel_minutes":{"morning":2.16,"daytime":1.3,"evening":1.97,"night":1.36}},{"id":"n048_n049","from":"n048","to":"n049","distance_km":0.83,"travel_minutes":{"morning":2.07,"daytime":1.73,"evening":2.98,"night":1.44}},{"id":"n049_n048","from":"n049","to":"n048","distance_km":0.83,"travel_minutes":{"morning":2.39,"daytime":1.96,"evening":2.18,"night":1.41}},{"id":"n048_n056","from":"n048","to":"n056","distance_km":0.95,"travel_minutes":{"morning":2.66,"daytime":1.91,"evening":2.99,"night":1.77}},{"id":"n056_n048","from":"n056","to":"n048","distance_km":0.95,"travel_minutes":{"morning":2.61,"daytime":2.17,"evening":2.52,"night":1.63}},{"id":"n049_n050","from":"n049","to":"n050","distance_km":0.86,"travel_minutes":{"morning":2.75,"daytime":2.08,"evening":2.19,"night":1.2}},{"id":"n050_n049","from":"n050","to":"n049","distance_km":0.86,"travel_minutes":{"morning":2.37,"daytime":1.57,"evening":2.59,"night":1.31}},{"id":"n049_n057","from":"n049","to":"n057","distance_km":1.01,"travel_minutes":{"morning":2.49,"daytime":2.19,"evening":2.38,"night":1.42}},{"id":"n057_n049","from":"n057","to":"n049","distance_km":1.01,"travel_minutes":{"morning":3.15,"daytime":1.72,"evening":3.12,"night":1.79}},{"id":"n050_n051","from":"n050","to":"n051","distance_km":0.79,"travel_minutes":{"morning":1.71,"daytime":1.62,"evening":2.61,"night":1.29}},{"id":"n051_n050","from":"n051","to":"n050","distance_km":0.79,"travel_minutes":{"morning":1.69,"daytime":1.75,"evening":2.01,"night":1.47}},{"id":"n050_n058","from":"n050","to":"n058","distance_km":0.84,"travel_minutes":{"morning":2.17,"daytime":1.4,"evening":2.04,"night":1.52}},{"id":"n058_n050","from":"n058","to":"n050","distance_km":0.84,"travel_minutes":{"morning":2.04,"daytime":1.72,"evening":2.1,"night":1.69}},{"id":"n051_n052","from":"n051","to":"n052","distance_km":1.05,"travel_minutes":{"morning":2.68,"daytime":2.35,"evening":3.2,"night":2.0}},{"id":"n052_n051","from":"n052","to":"n051","distance_km":1.05,"travel_minutes":{"morning":2.87,"daytime":1.69,"evening":3.24,"night":1.59}},{"id":"n051_n059","from":"n051","to":"n059","distance_km":0.81,"travel_minutes":{"morning":2.49,"daytime":1.54,"evening":2.78,"night":1.18}},{"id":"n059_n051","from":"n059","to":"n051","distance_km":0.81,"travel_minutes":{"morning":2.13,"daytime":1.52,"evening":1.99,"night":1.13}},{"id":"n052_n053","from":"n052","to":"n053","distance_km":0.96,"travel_minutes":{"morning":2.19,"daytime":1.88,"evening":3.12,"night":1.39}},{"id":"n053_n052","from":"n053","to":"n052","distance_km":0.96,"travel_minutes":{"morning":2.21,"daytime":2.24,"evening":3.47,"night":1.38}},{"id":"n052_n060","from":"n052","to":"n060","distance_km":0.71,"travel_minutes":{"morning":1.81,"daytime":1.27,"evening":2.37,"night":1.46}},{"id":"n060_n052","from":"n060","to":"n052","distance_km":0.71,"travel_minutes":{"morning":2.14,"daytime":1.35,"evening":2.56,"night":1.07}},{"id":"n053_n054","from":"n053","to":"n054","distance_km":1.03,"travel_minutes":{"morning":3.33,"daytime":1.9,"evening":3.36,"night":1.62}},{"id":"n054_n053","from":"n054","to":"n053","distance_km":1.03,"travel_minutes":{"morning":2.72,"daytime":2.03,"evening":3.66,"night":1.51}},{"id":"n053_n061","from":"n053","to":"n061","distance_km":0.89,"travel_minutes":{"morning":2.86,"daytime":2.11,"evening":2.65,"night":1.3}},{"id":"n061_n053","from":"n061","to":"n053","distance_km":0.89,"travel_minutes":{"morning":2.73,"daytime":1.88,"evening":2.41,"night":1.24}},{"id":"n054_n055","from":"n054","to":"n055","distance_km":0.97,"travel_minutes":{"morning":2.22,"daytime":2.0,"evening":2.38,"night":2.12}},{"id":"n055_n054","from":"n055","to":"n054","distance_km":0.97,"travel_minutes":{"morning":2.81,"daytime":1.94,"evening":2.25,"night":2.03}},{"id":"n054_n062","from":"n054","to":"n062","distance_km":0.81,"travel_minutes":{"morning":2.21,"daytime":1.61,"evening":2.24,"night":1.41}},{"id":"n062_n054","from":"n062","to":"n054","distance_km":0.81,"travel_minutes":{"morning":2.48,"daytime":1.82,"evening":2.5,"night":1.21}},{"id":"n055_n063","from":"n055","to":"n063","distance_km":0.99,"travel_minutes":{"morning":2.31,"daytime":2.4,"evening":2.6,"night":1.65}},{"id":"n063_n055","from":"n063","to":"n055","distance_km":0.99,"travel_minutes":{"morning":2.5,"daytime":1.7,"evening":2.76,"night":1.88}},{"id":"n056_n057","from":"n056","to":"n057","distance_km":0.91,"travel_minutes":{"morning":2.94,"daytime":2.18,"evening":2.47,"night":1.29}},{"id":"n057_n056","from":"n057","to":"n056","distance_km":0.91,"travel_minutes":{"morning":2.54,"daytime":1.8,"evening":2.62,"night":1.63}},{"id":"n057_n058","from":"n057","to":"n058","distance_km":1.04,"travel_minutes":{"morning":2.58,"daytime":1.84,"evening":2.65,"night":1.91}},{"id":"n058_n057","from":"n058","to":"n057","distance_km":1.04,"travel_minutes":{"morning":3.4,"daytime":1.94,"evening":3.11,"night":1.77}},{"id":"n058_n059","from":"n058","to":"n059","distance_km":1.02,"travel_minutes":{"morning":2.36,"daytime":1.65,"evening":3.55,"night":2.02}},{"id":"n059_n058","from":"n059","to":"n058","distance_km":1.02,"travel_minutes":{"morning":3.31,"daytime":2.43,"evening":2.66,"night":1.83}},{"id":"n059_n060","from":"n059","to":"n060","distance_km":0.83,"travel_minutes":{"morning":2.47,"daytime":1.82,"evening":2.05,"night":1.55}},{"id":"n060_n059","from":"n060","to":"n059","distance_km":0.83,"travel_minutes":{"morning":2.32,"daytime":1.73,"evening":1.93,"night":1.62}},{"id":"n060_n061","from":"n060","to":"n061","distance_km":0.67,"travel_minutes":{"morning":1.63,"daytime":1.32,"evening":1.69,"night":1.26}},{"id":"n061_n060","from":"n061","to":"n060","distance_km":0.67,"travel_minutes":{"morning":1.91,"daytime":1.32,"evening":2.06,"night":0.94}},{"id":"n061_n062","from":"n061","to":"n062","distance_km":0.66,"travel_minutes":{"morning":1.77,"daytime":1.22,"evening":2.18,"night":1.03}},{"id":"n062_n061","from":"n062","to":"n061","distance_km":0.66,"travel_minutes":{"morning":1.77,"daytime":1.43,"evening":2.23,"night":1.2}},{"id":"n062_n063","from":"n062","to":"n063","distance_km":0.9,"travel_minutes":{"morning":2.26,"daytime":1.86,"evening":2.2,"night":1.42}},{"id":"n063_n062","from":"n063","to":"n062","distance_km":0.9,"travel_minutes":{"morning":2.14,"daytime":1.48,"evening":3.07,"night":1.92}}],"stations":[{"id":"s000","node_id":"n001","kind":"residential","available":4,"target":9},{"id":"s001","node_id":"n002","kind":"transit","available":0,"target":3},{"id":"s002","node_id":"n003","kind":"business","available":0,"target":1},{"id":"s003","node_id":"n004","kind":"leisure","available":7,"target":3},{"id":"s004","node_id":"n005","kind":"residential","available":13,"target":9},{"id":"s005","node_id":"n007","kind":"transit","available":0,"target":1},{"id":"s006","node_id":"n008","kind":"business","available":2,"target":1},{"id":"s007","node_id":"n009","kind":"leisure","available":0,"target":0},{"id":"s008","node_id":"n010","kind":"residential","available":17,"target":13},{"id":"s009","node_id":"n011","kind":"transit","available":0,"target":1},{"id":"s010","node_id":"n012","kind":"business","available":0,"target":0},{"id":"s011","node_id":"n013","kind":"leisure","available":0,"target":1},{"id":"s012","node_id":"n014","kind":"residential","available":13,"target":12},{"id":"s013","node_id":"n015","kind":"transit","available":6,"target":4},{"id":"s014","node_id":"n016","kind":"business","available":3,"target":2},{"id":"s015","node_id":"n017","kind":"leisure","available":3,"target":0},{"id":"s016","node_id":"n018","kind":"residential","available":6,"target":5},{"id":"s017","node_id":"n019","kind":"transit","available":3,"target":0},{"id":"s018","node_id":"n020","kind":"business","available":2,"target":0},{"id":"s019","node_id":"n021","kind":"leisure","available":0,"target":0},{"id":"s020","node_id":"n022","kind":"residential","available":0,"target":8},{"id":"s021","node_id":"n024","kind":"transit","available":3,"target":3},{"id":"s022","node_id":"n025","kind":"business","available":0,"target":3},{"id":"s023","node_id":"n026","kind":"leisure","available":8,"target":4},{"id":"s024","node_id":"n027","kind":"residential","available":15,"target":13},{"id":"s025","node_id":"n029","kind":"transit","available":0,"target":1},{"id":"s026","node_id":"n030","kind":"business","available":1,"target":0},{"id":"s027","node_id":"n033","kind":"leisure","available":2,"target":0},{"id":"s028","node_id":"n035","kind":"residential","available":15,"target":11},{"id":"s029","node_id":"n036","kind":"transit","available":4,"target":3},{"id":"s030","node_id":"n038","kind":"business","available":0,"target":2},{"id":"s031","node_id":"n039","kind":"leisure","available":0,"target":3},{"id":"s032","node_id":"n040","kind":"residential","available":0,"target":7},{"id":"s033","node_id":"n041","kind":"transit","available":0,"target":1},{"id":"s034","node_id":"n042","kind":"business","available":1,"target":0},{"id":"s035","node_id":"n043","kind":"leisure","available":4,"target":2},{"id":"s036","node_id":"n044","kind":"residential","available":10,"target":7},{"id":"s037","node_id":"n046","kind":"transit","available":2,"target":0},{"id":"s038","node_id":"n047","kind":"business","available":2,"target":0},{"id":"s039","node_id":"n048","kind":"leisure","available":0,"target":4},{"id":"s040","node_id":"n049","kind":"residential","available":3,"target":15},{"id":"s041","node_id":"n050","kind":"transit","available":0,"target":1},{"id":"s042","node_id":"n051","kind":"business","available":2,"target":5},{"id":"s043","node_id":"n052","kind":"leisure","available":0,"target":1},{"id":"s044","node_id":"n054","kind":"residential","available":4,"target":11},{"id":"s045","node_id":"n055","kind":"transit","available":8,"target":4},{"id":"s046","node_id":"n056","kind":"business","available":6,"target":3},{"id":"s047","node_id":"n057","kind":"leisure","available":2,"target":1},{"id":"s048","node_id":"n058","kind":"residential","available":10,"target":7},{"id":"s049","node_id":"n060","kind":"transit","available":3,"target":1},{"id":"s050","node_id":"n061","kind":"business","available":0,"target":1},{"id":"s051","node_id":"n063","kind":"leisure","available":6,"target":3}],"trucks":[{"id":"v0","start_node_id":"n041","capacity":10,"initial_load":0},{"id":"v1","start_node_id":"n046","capacity":10,"initial_load":0},{"id":"v2","start_node_id":"n058","capacity":10,"initial_load":0},{"id":"v3","start_node_id":"n020","capacity":10,"initial_load":0},{"id":"v4","start_node_id":"n026","capacity":10,"initial_load":0}],"events":[{"at_minute":2,"edge_ids":["n050_n051","n051_n050"]},{"at_minute":7,"edge_ids":["n044_n045","n045_n044"]}],"seed":45},"solution":{"routes":[{"truck_id":"v0","stops":[{"station_id":"s027","pickup":2},{"station_id":"s040","drop":2},{"station_id":"s046","pickup":3},{"station_id":"s039","drop":3}]},{"truck_id":"v1","stops":[{"station_id":"s037","pickup":2},{"station_id":"s030","drop":2},{"station_id":"s045","pickup":4},{"station_id":"s044","drop":4},{"station_id":"s038","pickup":2},{"station_id":"s031","drop":2},{"station_id":"s051","pickup":3},{"station_id":"s044","drop":3},{"station_id":"s049","pickup":1},{"station_id":"s050","drop":1},{"station_id":"s049","pickup":1},{"station_id":"s043","drop":1},{"station_id":"s024","pickup":2},{"station_id":"s000","drop":2},{"station_id":"s008","pickup":1},{"station_id":"s009","drop":1},{"station_id":"s013","pickup":1},{"station_id":"s005","drop":1},{"station_id":"s004","pickup":1},{"station_id":"s002","drop":1},{"station_id":"s016","pickup":1},{"station_id":"s032","drop":1}]},{"truck_id":"v2","stops":[{"station_id":"s048","pickup":3},{"station_id":"s042","drop":3},{"station_id":"s028","pickup":4},{"station_id":"s040","drop":4},{"station_id":"s047","pickup":1},{"station_id":"s040","drop":1},{"station_id":"s023","pickup":1},{"station_id":"s041","drop":1},{"station_id":"s029","pickup":1},{"station_id":"s031","drop":1},{"station_id":"s013","pickup":1},{"station_id":"s032","drop":1}]},{"truck_id":"v3","stops":[{"station_id":"s018","pickup":2},{"station_id":"s020","drop":2},{"station_id":"s026","pickup":1},{"station_id":"s025","drop":1},{"station_id":"s036","pickup":3},{"station_id":"s040","drop":3},{"station_id":"s034","pickup":1},{"station_id":"s033","drop":1},{"station_id":"s035","pickup":2},{"station_id":"s040","drop":2},{"station_id":"s004","pickup":1},{"station_id":"s039","drop":1}]},{"truck_id":"v4","stops":[{"station_id":"s023","pickup":3},{"station_id":"s022","drop":3},{"station_id":"s015","pickup":3},{"station_id":"s000","drop":3},{"station_id":"s008","pickup":3},{"station_id":"s001","drop":3},{"station_id":"s003","pickup":4},{"station_id":"s020","drop":4},{"station_id":"s012","pickup":1},{"station_id":"s011","drop":1},{"station_id":"s004","pickup":2},{"station_id":"s020","drop":2},{"station_id":"s017","pickup":3},{"station_id":"s032","drop":3},{"station_id":"s014","pickup":1},{"station_id":"s032","drop":1},{"station_id":"s006","pickup":1},{"station_id":"s032","drop":1}]}]}}
+};
+
+</script>
+<script>
+"use strict";
+/* =========================================================================
+   Scooter rebalancing visualizer — benchmarks_v2 (weighted road graph).
+   Case   : nodes / edges / stations / trucks / events
+   Solution: { "routes": [ { "truck_id", "stops": [ {station_id, pickup, drop, edge_ids?} ] } ] }
+   The routing agent lives in solveCase() below — replace it with your own.
+   ========================================================================= */
+
+/* ------------------------------ AGENT ------------------------------ */
+function solveCase(caseData) { return greedyV2(caseData); }
+
+/* ------------------------------ helpers ------------------------------ */
+function idx(items) { const m = {}; (items || []).forEach(it => { m[it.id] = it; }); return m; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+function isDarkTheme() { return currentTheme === "evening" || currentTheme === "dark"; }
+function roundRectPath(c, x, y, w, h, r) {
+  if (typeof c.roundRect === "function") { c.beginPath(); c.roundRect(x, y, w, h, r); return; }
+  c.beginPath();
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+
+/* ------------------------------ theme ------------------------------ */
+const PERIOD_THEME = { morning: "morning", daytime: "light", evening: "evening", night: "dark" };
+const STATUS = { green: "#16a34a", red: "#ef4444", blue: "#2563eb" };
+const TRUCK_PALETTE = ["#fb923c", "#f472b6", "#34d399", "#60a5fa", "#c084fc", "#22d3ee"];
+const ACTION_MS = 900; // real-time duration of the station action highlight
+function truckColor(i) { return TRUCK_PALETTE[i % TRUCK_PALETTE.length]; }
+function resolveTheme() { return themeMode === "auto" ? (PERIOD_THEME[caseData && caseData.period] || "light") : themeMode; }
+function applyTheme() {
+  currentTheme = resolveTheme();
+  document.body.setAttribute("data-theme", currentTheme);
+  updateUI(); draw();
+}
+
+/* ------------------------------ graph ------------------------------ */
+let NODES = {}, EDGES = {}, OUT = {}, ROADPAIRS = [], STATION_BY_NODE = {};
+function ensureCoords(c) {
+  const ns = c.nodes || [];
+  const allHave = ns.length && ns.every(n => isFinite(n.x_km) && isFinite(n.y_km));
+  if (allHave) return;
+  const n = ns.length, cols = Math.max(1, Math.ceil(Math.sqrt(n)));
+  ns.forEach((node, i) => { node.x_km = (i % cols) * 1.0; node.y_km = Math.floor(i / cols) * 1.0; });
+}
+function buildGraph(c) {
+  NODES = idx(c.nodes); EDGES = idx(c.edges); OUT = {};
+  (c.edges || []).forEach(e => { (OUT[e.from] = OUT[e.from] || []).push(e); });
+  const map = new Map();
+  (c.edges || []).forEach(e => {
+    const k = e.from < e.to ? e.from + "|" + e.to : e.to + "|" + e.from;
+    if (!map.has(k)) map.set(k, { a: e.from, b: e.to, ids: [] });
+    map.get(k).ids.push(e.id);
+  });
+  ROADPAIRS = [...map.values()];
+  STATION_BY_NODE = {};
+  (c.stations || []).forEach(s => { STATION_BY_NODE[s.node_id] = s; });
+}
+function fastestPath(source, target, closed, period) {
+  if (source === target) return { edges: [], minutes: 0, km: 0 };
+  if (!NODES[source] || !NODES[target]) return null;
+  const dist = {}, prevEdge = {}, prevNode = {};
+  const heap = [[0, 0, source]]; dist[source] = [0, 0];
+  while (heap.length) {
+    let bi = 0;
+    for (let i = 1; i < heap.length; i++) if (heap[i][0] < heap[bi][0] || (heap[i][0] === heap[bi][0] && heap[i][1] < heap[bi][1])) bi = i;
+    const cur0 = heap.splice(bi, 1)[0];
+    const m = cur0[0], k = cur0[1], node = cur0[2];
+    const best = dist[node];
+    if (!best || best[0] !== m || best[1] !== k) continue;
+    if (node === target) {
+      const edges = []; let cur = target;
+      while (cur !== source) { const e = prevEdge[cur]; edges.unshift(e.id); cur = prevNode[cur]; }
+      return { edges: edges, minutes: m, km: k };
+    }
+    const outs = OUT[node] || [];
+    for (let j = 0; j < outs.length; j++) {
+      const e = outs[j];
+      if (closed.has(e.id)) continue;
+      const nm = m + e.travel_minutes[period], nk = k + e.distance_km;
+      const cur = dist[e.to];
+      if (!cur || nm < cur[0] - 1e-12 || (Math.abs(nm - cur[0]) <= 1e-12 && nk < cur[1])) {
+        dist[e.to] = [nm, nk]; prevEdge[e.to] = e; prevNode[e.to] = node; heap.push([nm, nk, e.to]);
+      }
+    }
+  }
+  return null;
+}
+
+/* ------------------------------ greedy agent (port of benchmarks_v2 greedy) ------------------------------ */
+function cmpCand(a, b) {
+  if (a.finish !== b.finish) return a.finish - b.finish;
+  if (a.ratio !== b.ratio) return a.ratio - b.ratio;
+  if (a.tid !== b.tid) return a.tid < b.tid ? -1 : 1;
+  if (a.source !== b.source) return a.source < b.source ? -1 : 1;
+  return a.count - b.count;
+}
+function greedyV2(c) {
+  const stations = idx(c.stations);
+  const trucks = [...c.trucks].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const balance = {}; Object.keys(stations).forEach(sid => { balance[sid] = stations[sid].available - stations[sid].target; });
+  const positions = {}, times = {}, stops = {};
+  trucks.forEach(t => { positions[t.id] = t.start_node_id; times[t.id] = 0; stops[t.id] = []; });
+  const EMPTY = new Set();
+  const dests = Object.keys(balance).sort((a, b) => (balance[a] - balance[b]) || (a < b ? -1 : 1));
+  for (const dest of dests) {
+    if (balance[dest] >= 0) break;
+    const destination = stations[dest].node_id;
+    let guard = 0;
+    while (balance[dest] < 0 && guard++ < 20000) {
+      let best = null;
+      for (const source of Object.keys(balance)) {
+        const supply = balance[source]; if (supply <= 0) continue;
+        const origin = stations[source].node_id;
+        const out = fastestPath(origin, destination, EMPTY, c.period); if (!out) continue;
+        for (const truck of trucks) {
+          const tid = truck.id;
+          const approach = fastestPath(positions[tid], origin, EMPTY, c.period); if (!approach) continue;
+          const finish = times[tid] + approach.minutes + out.minutes;
+          const count = Math.min(supply, -balance[dest], truck.capacity);
+          const ratio = (approach.km + out.km) / count;
+          const cand = { finish, ratio, tid, source, count };
+          if (best === null || cmpCand(cand, best) < 0) best = cand;
+        }
+      }
+      if (!best) break;
+      stops[best.tid].push({ station_id: best.source, pickup: best.count }, { station_id: dest, drop: best.count });
+      balance[best.source] -= best.count; balance[dest] += best.count;
+      times[best.tid] = best.finish; positions[best.tid] = destination;
+    }
+  }
+  return { routes: trucks.map(t => ({ truck_id: t.id, stops: stops[t.id] })).filter(r => r.stops.length) };
+}
+
+/* ------------------------------ evaluation (mirror of benchmarks_v2 evaluate) ------------------------------ */
+function evaluateV2(c, solution, events) {
+  try {
+    const stations = idx(c.stations);
+    const trucks = idx(c.trucks);
+    const period = c.period;
+    const plans = {};
+    for (const route of ((solution && solution.routes) || [])) {
+      const tid = route.truck_id;
+      if (!trucks[tid]) throw new Error("Unknown truck: " + tid);
+      if (plans[tid]) throw new Error("Repeated truck: " + tid);
+      plans[tid] = route.stops || [];
+    }
+    const stock = {}; Object.keys(stations).forEach(sid => { stock[sid] = stations[sid].available; });
+    const states = {}, heap = [];
+    for (const tid of Object.keys(trucks)) {
+      const t = trucks[tid];
+      states[tid] = { truck_id: tid, node: t.start_node_id, load: t.initial_load || 0, distance_km: 0, minutes: 0,
+        edge_ids: [], traversals: [], visits: [], stop_index: 0, leg_edge_index: 0, previous_route: null, reroutes: [], unserved_stops: [] };
+      heap.push([0, tid]);
+    }
+    const ev = [...events].sort((a, b) => a.at_minute - b.at_minute);
+    const closed = new Set(); let nextEvent = 0;
+    const pop = () => { let bi = 0; for (let i = 1; i < heap.length; i++) if (heap[i][0] < heap[bi][0]) bi = i; return heap.splice(bi, 1)[0]; };
+    let guard = 0;
+    while (heap.length && guard++ < 200000) {
+      const item = pop();
+      const minute = item[0], tid = item[1];
+      while (nextEvent < ev.length && ev[nextEvent].at_minute <= minute + 1e-9) {
+        for (const id of ev[nextEvent].edge_ids) closed.add(id);
+        nextEvent++;
+      }
+      const st = states[tid];
+      const stops = plans[tid] || [];
+      st.minutes = minute;
+      while (st.stop_index < stops.length) {
+        const stop = stops[st.stop_index];
+        const sid = stop.station_id;
+        if (!stations[sid]) throw new Error("Unknown station: " + sid);
+        const target = stations[sid].node_id;
+        const current = st.node;
+        let remaining;
+        if (Array.isArray(stop.edge_ids)) {
+          remaining = stop.edge_ids.slice(st.leg_edge_index);
+          if (remaining.length === 0 && current !== target) throw new Error(tid + ": path does not reach " + sid);
+        } else {
+          const p = fastestPath(current, target, closed, period);
+          remaining = p ? p.edges : null;
+          const previous = st.previous_route;
+          if (previous !== null && previous.some(id => closed.has(id))) {
+            st.reroutes.push({ at_minute: minute, node_id: current, station_id: sid,
+              closed_edge_ids: [...new Set(previous.filter(id => closed.has(id)))].sort(),
+              new_edge_ids: remaining ? [...remaining] : null });
+          }
+        }
+        if (remaining === null) { st.unserved_stops = stops.slice(st.stop_index).map(s => s.station_id); break; }
+        if (remaining.length) {
+          const edge = EDGES[remaining[0]];
+          if (!edge || edge.from !== current || closed.has(edge.id)) throw new Error(tid + ": invalid or closed edge " + remaining[0] + " at minute " + minute);
+          const arrival = minute + edge.travel_minutes[period];
+          if (arrival > c.deadline_minutes + 1e-9) throw new Error(tid + ": deadline exceeded");
+          st.edge_ids.push(edge.id);
+          st.traversals.push({ edge_id: edge.id, depart_minute: minute, arrive_minute: arrival });
+          st.distance_km += edge.distance_km;
+          st.node = edge.to; st.leg_edge_index++;
+          st.previous_route = remaining.slice(1);
+          heap.push([arrival, tid]);
+          break;
+        }
+        const pickup = stop.pickup || 0, drop = stop.drop || 0;
+        if (drop > st.load || pickup > stock[sid] + drop) throw new Error(tid + ": insufficient stock or load at " + sid);
+        const load = st.load - drop + pickup;
+        if (load > trucks[tid].capacity) throw new Error(tid + ": capacity exceeded");
+        stock[sid] += drop - pickup; st.load = load;
+        st.visits.push({ station_id: sid, at_minute: minute, pickup: pickup, drop: drop, load_after: load, edges_traversed: st.edge_ids.length });
+        st.stop_index++; st.leg_edge_index = 0; st.previous_route = null;
+      }
+    }
+    const stList = Object.values(stations);
+    const target = stList.reduce((a, s) => a + s.target, 0);
+    const unmet = stList.reduce((a, s) => a + Math.max(0, s.target - stock[s.id]), 0);
+    const routeList = Object.values(states);
+    const makespan = routeList.reduce((m, r) => Math.max(m, r.minutes), 0);
+    const distance = routeList.reduce((s, r) => s + r.distance_km, 0);
+    const vehMin = routeList.reduce((s, r) => s + r.minutes, 0);
+    const reroutes = routeList.reduce((s, r) => s + r.reroutes.length, 0);
+    const complete = unmet === 0 && routeList.every(r => r.unserved_stops.length === 0 && r.load === 0);
+    return { ok: true, metrics: { unmet_target: unmet, target_coverage: target ? 1 - unmet / target : 1,
+      makespan_minutes: makespan, distance_km: distance, vehicle_minutes: vehMin, reroute_count: reroutes, complete: complete },
+      states: states, stations: stations };
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+
+/* ------------------------------ demo case ------------------------------ */
+function biedge(edges, a, b, km, mins) {
+  edges.push({ id: a + "_" + b, from: a, to: b, distance_km: km, travel_minutes: { morning: mins, daytime: mins, evening: mins, night: mins } });
+  edges.push({ id: b + "_" + a, from: b, to: a, distance_km: km, travel_minutes: { morning: mins, daytime: mins, evening: mins, night: mins } });
+}
+function makeDemo() {
+  const edges = [];
+  biedge(edges, "A", "X", 1.0, 2); biedge(edges, "X", "D", 1.0, 2);
+  biedge(edges, "X", "C", 1.2, 3); biedge(edges, "C", "D", 1.2, 3); biedge(edges, "B", "D", 1.5, 3);
+  return {
+    version: 2, id: "demo_closure_detour", difficulty: "easy", period: "morning",
+    day_type: "weekday", deadline_minutes: 180, synthetic: true, distance_model: "weighted_graph",
+    nodes: [{ id: "A", x_km: 0.0, y_km: 0.0 }, { id: "X", x_km: 1.2, y_km: 0.0 }, { id: "D", x_km: 2.4, y_km: 0.0 },
+      { id: "C", x_km: 1.8, y_km: 1.4 }, { id: "B", x_km: 0.0, y_km: 1.4 }],
+    edges: edges,
+    stations: [{ id: "sA", node_id: "A", kind: "residential", available: 6, target: 0 },
+      { id: "sB", node_id: "B", kind: "residential", available: 6, target: 0 },
+      { id: "sD", node_id: "D", kind: "business", available: 138, target: 150 }],
+    trucks: [{ id: "v0", start_node_id: "A", capacity: 10, initial_load: 0 },
+      { id: "v1", start_node_id: "B", capacity: 10, initial_load: 0 }],
+    events: [{ at_minute: 1, edge_ids: ["X_D", "D_X"] }]
+  };
+}
+
+/* ------------------------------ state ------------------------------ */
+let liveEngine = null;
+let liveView = null;
+let liveError = "";
+let caseData = null;
+let solutionData = null;
+let solutionName = "—";
+let simResult = { ok: false, error: "not built", states: {} };
+let effectiveEvents = [];
+let stationTimeline = {};
+let simTime = 0, isRunning = false, lastTs = null;
+let prevSimTime = -0.001, activeActions = [];
+let themeMode = "auto", currentTheme = "light";
+let view = { scale: 1, panX: 0, panY: 0 };
+let drag = { active: false, moved: false, sx: 0, sy: 0, panX: 0, panY: 0 };
+let mouse = { x: -1, y: -1, node: null };
+
+const canvas = document.getElementById("map");
+const ctx = canvas.getContext("2d");
+const scenarioSelect = document.getElementById("sel-scenario");
+const closureFeedback = document.getElementById("closure-feedback");
+
+/* ------------------------------ build / simulate ------------------------------ */
+function buildTimelines() {
+  stationTimeline = {};
+  ((caseData && caseData.stations) || []).forEach(s => { stationTimeline[s.id] = []; });
+  if (!simResult.ok) return;
+  Object.values(simResult.states).forEach(st => {
+    st.visits.forEach(v => {
+      (stationTimeline[v.station_id] = stationTimeline[v.station_id] || []).push({ at: v.at_minute, delta: v.drop - v.pickup });
+    });
+  });
+  Object.values(stationTimeline).forEach(arr => arr.sort((a, b) => a.at - b.at));
+}
+function stationInitial(sid) { const s = ((caseData && caseData.stations) || []).find(x => x.id === sid); return s ? s.available : 0; }
+function liveAvailable(sid, t) {
+  let v = stationInitial(sid);
+  const arr = stationTimeline[sid] || [];
+  for (let i = 0; i < arr.length; i++) { if (arr[i].at <= t + 1e-9) v += arr[i].delta; else break; }
+  return v;
+}
+function closedAt(t) {
+  const s = new Set();
+  for (const ev of effectiveEvents) { if (ev.at_minute <= t + 1e-9) { for (const id of ev.edge_ids) s.add(id); } else break; }
+  return s;
+}
+function rebuild() {
+  if (liveEngine) { syncLive(); return; }
+  try {
+    if (!caseData) {
+      NODES = {}; EDGES = {}; OUT = {}; ROADPAIRS = []; STATION_BY_NODE = {}; stationTimeline = {};
+      simResult = { ok: false, error: "no case loaded", states: {} };
+    } else {
+      ensureCoords(caseData);
+      buildGraph(caseData);
+      if (!solutionData) {
+        simResult = { ok: false, error: "no solution loaded", states: {}, stations: {} };
+      } else {
+        effectiveEvents = [...(caseData.events || [])].sort((a, b) => a.at_minute - b.at_minute);
+        simResult = evaluateV2(caseData, solutionData, effectiveEvents);
+      }
+      buildTimelines();
+    }
+  } catch (err) {
+    simResult = { ok: false, error: "rebuild: " + err.message, states: {} };
+  }
+  updateUI(); draw();
+}
+function initSim() {
+  liveEngine = null; liveView = null; liveError = "";
+  closureFeedback.textContent = "";
+  simTime = 0; isRunning = false; lastTs = null; prevSimTime = -0.001; activeActions = [];
+  document.getElementById("btn-play").textContent = "▶ Start";
+  document.getElementById("lbl-case").textContent = caseData ? (caseData.id || "custom") : "—";
+  document.getElementById("lbl-solution").textContent = solutionName || "—";
+  document.getElementById("lbl-period").textContent = caseData ? (caseData.period || "-") : "—";
+  document.getElementById("lbl-deadline").textContent = (caseData && caseData.deadline_minutes != null) ? caseData.deadline_minutes : "—";
+  rebuild();
+  applyTheme();
+}
+
+/* ------------------------------ timeline sampling ------------------------------ */
+function truckSample(st, t) {
+  const trav = st.traversals;
+  if (!trav.length) { const n = NODES[st.node]; return n ? { x: n.x_km, y: n.y_km } : { x: 0, y: 0 }; }
+  if (t < trav[0].depart_minute) { const e = EDGES[trav[0].edge_id]; const n = NODES[e.from]; return { x: n.x_km, y: n.y_km }; }
+  for (let i = 0; i < trav.length; i++) {
+    const tr = trav[i], e = EDGES[tr.edge_id];
+    if (t < tr.arrive_minute) {
+      const a = NODES[e.from], b = NODES[e.to];
+      const span = Math.max(1e-9, tr.arrive_minute - tr.depart_minute);
+      const r = clamp((t - tr.depart_minute) / span, 0, 1);
+      return { x: a.x_km + (b.x_km - a.x_km) * r, y: a.y_km + (b.y_km - a.y_km) * r };
+    }
+  }
+  const last = EDGES[trav[trav.length - 1].edge_id]; const n = NODES[last.to];
+  return { x: n.x_km, y: n.y_km };
+}
+function truckLoad(st, t) { let load = 0; for (const v of st.visits) { if (v.at_minute <= t + 1e-9) load = v.load_after; else break; } return load; }
+function truckActiveIndex(st, t) { for (let i = 0; i < st.visits.length; i++) if (st.visits[i].at_minute > t + 1e-9) return i; return st.visits.length; }
+
+/* ------------------------------ rendering ------------------------------ */
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
+  canvas.width = Math.max(1, Math.floor(w * dpr)); canvas.height = Math.max(1, Math.floor(h * dpr));
+  canvas.style.width = w + "px"; canvas.style.height = h + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function getTransform() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const pts = Object.values(NODES);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  pts.forEach(p => { minX = Math.min(minX, p.x_km); maxX = Math.max(maxX, p.x_km); minY = Math.min(minY, p.y_km); maxY = Math.max(maxY, p.y_km); });
+  if (!isFinite(minX)) { minX = 0; maxX = 1; minY = 0; maxY = 1; }
+  const spanX = Math.max(1e-3, maxX - minX), spanY = Math.max(1e-3, maxY - minY);
+  const padX = 90, padTop = Math.max(100, document.getElementById("topbar").offsetHeight + 40), padBot = 70;
+  const availW = Math.max(50, w - padX * 2), availH = Math.max(50, h - padTop - padBot);
+  const base = Math.min(availW / spanX, availH / spanY);
+  const offsetX = padX + (availW - spanX * base) / 2, offsetY = padBot + (availH - spanY * base) / 2;
+  const cx = w / 2, cy = h / 2, vs = view.scale;
+  return { scale: base * vs, toPx: (x, y) => {
+    const bx = offsetX + (x - minX) * base, by = h - (offsetY + (y - minY) * base);
+    return { x: (bx - cx) * vs + cx + view.panX, y: (by - cy) * vs + cy + view.panY };
+  } };
+}
+function baseRadius() { return clamp(52 / Math.sqrt(Math.max(1, Object.keys(NODES).length)), 6, 16); }
+
+function drawScooterIcon(c, cx, cy, s, color) {
+  c.strokeStyle = color; c.lineWidth = Math.max(1.3, s * 0.16); c.lineCap = "round"; c.lineJoin = "round";
+  const wr = s * 0.26;
+  c.beginPath(); c.arc(cx - s * 0.55, cy + s * 0.5, wr, 0, Math.PI * 2); c.stroke();
+  c.beginPath(); c.arc(cx + s * 0.55, cy + s * 0.5, wr, 0, Math.PI * 2); c.stroke();
+  c.beginPath(); c.moveTo(cx - s * 0.5, cy + s * 0.2); c.lineTo(cx + s * 0.35, cy + s * 0.2); c.stroke();
+  c.beginPath(); c.moveTo(cx + s * 0.45, cy + s * 0.2); c.lineTo(cx + s * 0.52, cy - s * 0.55); c.stroke();
+  c.beginPath(); c.moveTo(cx + s * 0.28, cy - s * 0.55); c.lineTo(cx + s * 0.76, cy - s * 0.55); c.stroke();
+}
+function drawTruckIcon(c, cx, cy, W, color, outline, wheel) {
+  const H = W * 0.62, left = cx - W / 2, top = cy - H / 2, wheelR = W * 0.12;
+  c.fillStyle = wheel;
+  c.beginPath(); c.arc(left + W * 0.25, top + H, wheelR, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(left + W * 0.77, top + H, wheelR, 0, Math.PI * 2); c.fill();
+  c.fillStyle = color; c.strokeStyle = outline; c.lineWidth = Math.max(1, W * 0.02);
+  roundRectPath(c, left, top, W * 0.6, H * 0.74, W * 0.06); c.fill(); c.stroke();
+  c.beginPath();
+  c.moveTo(left + W * 0.62, top + H * 0.74); c.lineTo(left + W * 0.62, top + H * 0.22);
+  c.lineTo(left + W * 0.84, top + H * 0.22); c.lineTo(left + W, top + H * 0.5);
+  c.lineTo(left + W, top + H * 0.74); c.closePath(); c.fill(); c.stroke();
+}
+
+function drawInner() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  const col = { grid: cssVar("--grid"), text: cssVar("--text"), muted: cssVar("--muted"), soft: cssVar("--text-soft"),
+    nodeFill: cssVar("--node-fill"), surface: cssVar("--surface"), border: cssVar("--border"),
+    iconLine: cssVar("--icon-line"), wheel: cssVar("--wheel") };
+  const tr = getTransform();
+  const toPx = tr.toPx;
+  const vs = view.scale, R = baseRadius() * vs;
+  const closed = closedAt(simTime);
+
+  // grid
+  ctx.strokeStyle = col.grid; ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 52) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  for (let y = 0; y < h; y += 52) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+  // roads
+  const roadGray = isDarkTheme() ? "rgba(148,163,184,0.30)" : "rgba(100,116,139,0.26)";
+  const pulse = 0.72 + 0.28 * Math.sin(performance.now() / 360);
+  ROADPAIRS.forEach(pair => {
+    const a = NODES[pair.a], b = NODES[pair.b]; if (!a || !b) return;
+    const p1 = toPx(a.x_km, a.y_km), p2 = toPx(b.x_km, b.y_km);
+    const isClosed = pair.ids.some(id => closed.has(id));
+    if (isClosed) {
+      ctx.save();
+      ctx.strokeStyle = "#ff2b2b"; ctx.lineWidth = (4.5 + 1.6 * pulse) * vs; ctx.lineCap = "round";
+      ctx.shadowColor = "#ff2b2b"; ctx.shadowBlur = (14 + 12 * pulse) * vs; ctx.globalAlpha = 0.95;
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = roadGray; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    }
+  });
+
+  // van route trails (actual edges)
+  ((caseData && caseData.trucks) || []).forEach((t, i) => {
+    const st = simResult.states && simResult.states[t.id]; if (!st || !st.traversals.length) return;
+    ctx.strokeStyle = truckColor(i); ctx.globalAlpha = 0.72; ctx.lineWidth = 4 * vs; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath();
+    let started = false;
+    st.traversals.forEach(tv => {
+      const e = EDGES[tv.edge_id]; if (!e) return;
+      const a = NODES[e.from], b = NODES[e.to]; if (!a || !b) return;
+      const pa = toPx(a.x_km, a.y_km), pb = toPx(b.x_km, b.y_km);
+      if (!started) { ctx.moveTo(pa.x, pa.y); started = true; }
+      ctx.lineTo(pb.x, pb.y);
+    });
+    ctx.stroke(); ctx.globalAlpha = 1;
+  });
+
+  // Retain the old remaining route after an actual live reroute.
+  if (liveEngine) {
+    ctx.save(); ctx.strokeStyle = cssVar("--muted"); ctx.lineWidth = 3 * vs; ctx.setLineDash([9 * vs, 7 * vs]);
+    Object.values(liveEngine.states).forEach(st => {
+      const change = st.reroutes[st.reroutes.length - 1];
+      if (!change) return;
+      change.old_edge_ids.forEach(id => {
+        const edge = EDGES[id], a = toPx(NODES[edge.from].x_km, NODES[edge.from].y_km), b = toPx(NODES[edge.to].x_km, NODES[edge.to].y_km);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      });
+    }); ctx.restore();
+  }
+  // closed-road markers
+  ROADPAIRS.forEach(pair => {
+    if (!pair.ids.some(id => closed.has(id))) return;
+    const a = NODES[pair.a], b = NODES[pair.b];
+    const p1 = toPx(a.x_km, a.y_km), p2 = toPx(b.x_km, b.y_km);
+    const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2, br = 14 * vs;
+    ctx.beginPath(); ctx.arc(mx, my, br, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,255,255,0.96)"; ctx.fill();
+    ctx.lineWidth = 2 * vs; ctx.strokeStyle = "#ff2b2b"; ctx.stroke();
+    ctx.font = Math.round(18 * vs) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("⛔", mx, my + 1 * vs); ctx.textBaseline = "alphabetic";
+  });
+
+  // intersections (nodes without a station)
+  Object.values(NODES).forEach(n => {
+    if (STATION_BY_NODE[n.id]) return;
+    const p = toPx(n.x_km, n.y_km);
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2, R * 0.3), 0, Math.PI * 2);
+    ctx.fillStyle = col.muted; ctx.globalAlpha = 0.75; ctx.fill(); ctx.globalAlpha = 1;
+  });
+
+  // stations
+  ((caseData && caseData.stations) || []).forEach(s => {
+    const node = NODES[s.node_id]; if (!node) return;
+    const p = toPx(node.x_km, node.y_km);
+    const avail = liveAvailable(s.id, simTime);
+    const diff = avail - s.target;
+    let ring = STATUS.green; if (diff > 0) ring = STATUS.blue; else if (diff < 0) ring = STATUS.red;
+    ctx.save();
+    ctx.shadowColor = isDarkTheme() ? "rgba(0,0,0,0.55)" : "rgba(15,23,42,0.22)";
+    ctx.shadowBlur = 10 * vs; ctx.shadowOffsetY = 2 * vs;
+    ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, Math.PI * 2); ctx.fillStyle = col.nodeFill; ctx.fill();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, Math.PI * 2); ctx.lineWidth = 4.5 * vs; ctx.strokeStyle = ring; ctx.stroke();
+    if (R >= 11) drawScooterIcon(ctx, p.x, p.y, R * 0.78, col.iconLine);
+    else { ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.45, 0, Math.PI * 2); ctx.fillStyle = ring; ctx.fill(); }
+  });
+
+  // Legible zone IDs and stock values for the small defence demo.
+  if (Object.keys(NODES).length <= 24) {
+    ctx.save(); ctx.font = "600 14px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = col.text;
+    Object.values(NODES).forEach(n => {
+      const p = toPx(n.x_km, n.y_km), station = STATION_BY_NODE[n.id];
+      const label = station ? n.id + " · " + liveAvailable(station.id, simTime) + "/" + station.target : n.id;
+      ctx.fillText(label, p.x, p.y - R - 12);
+    }); ctx.restore();
+  }
+  // trucks (always visible)
+  ((caseData && caseData.trucks) || []).forEach((t, i) => {
+    const st = simResult.states ? simResult.states[t.id] : null;
+    const pos = st ? truckSample(st, simTime) : (NODES[t.start_node_id] || { x_km: 0, y_km: 0 });
+    const p = toPx(pos.x, pos.y);
+    // truck rides exactly on the road centreline (no lateral offset)
+    const W = Math.max(48, baseRadius() * 4.5) * vs, th = W * 0.62;
+    const cx2 = p.x, cy2 = p.y;
+    const color = truckColor(i);
+    ctx.save();
+    ctx.shadowColor = isDarkTheme() ? "rgba(0,0,0,0.6)" : "rgba(15,23,42,0.28)";
+    ctx.shadowBlur = 8 * vs; ctx.shadowOffsetY = 2 * vs;
+    drawTruckIcon(ctx, cx2, cy2, W, color, col.iconLine, col.wheel);
+    ctx.restore();
+    const load = st ? truckLoad(st, simTime) : 0;
+    const label = t.id + "  " + load + "/" + t.capacity;
+    ctx.font = "bold " + Math.round(11 * vs) + "px sans-serif"; ctx.textAlign = "center";
+    const lw = ctx.measureText(label).width + 12 * vs, ly = cy2 + th * 0.62 + 11 * vs;
+    ctx.fillStyle = col.surface; ctx.globalAlpha = 0.94;
+    roundRectPath(ctx, cx2 - lw / 2, ly - 10 * vs, lw, 16 * vs, 5 * vs); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = color; ctx.fillText(label, cx2, ly + 2 * vs);
+  });
+
+  // action highlight: appears exactly when a van reaches a station and services it.
+  // Triggered on crossing the arrival minute (robust to any playback speed); fades over real time.
+  if (simTime < prevSimTime - 1e-9) { prevSimTime = simTime - 0.001; activeActions = []; }
+  if (simResult.ok) {
+    ((caseData && caseData.trucks) || []).forEach((t, i) => {
+      const st = simResult.states && simResult.states[t.id]; if (!st) return;
+      st.visits.forEach(v => {
+        if (v.at_minute > prevSimTime + 1e-9 && v.at_minute <= simTime + 1e-9) {
+          activeActions.push({ i: i, station_id: v.station_id, pickup: v.pickup, drop: v.drop, start: performance.now() });
+        }
+      });
+    });
+  }
+  prevSimTime = simTime;
+  const nowMs = performance.now();
+  activeActions = activeActions.filter(a => nowMs - a.start < ACTION_MS);
+  activeActions.forEach(a => {
+    const stn = simResult.stations && simResult.stations[a.station_id];
+    const node = stn && NODES[stn.node_id]; if (!node) return;
+    const p = toPx(node.x_km, node.y_km);
+    const k = Math.max(0, 1 - (nowMs - a.start) / ACTION_MS);
+    const color = truckColor(a.i);
+    const rad = R + (10 + 16 * k) * vs;
+    ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+    ctx.strokeStyle = color; ctx.lineWidth = (2 + 3 * k) * vs;
+    ctx.globalAlpha = 0.25 + 0.65 * k; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = color; ctx.globalAlpha = 0.08 + 0.14 * k;
+    ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    const act = a.pickup ? "+" + a.pickup : "−" + a.drop;
+    ctx.fillStyle = color; ctx.font = "bold " + Math.round(13 * vs) + "px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(act, p.x, p.y - R - 14 * vs);
+  });
+
+  // reroute markers
+  Object.values(simResult.states || {}).forEach(st => {
+    (st.reroutes || []).forEach(r => {
+      if (r.at_minute > simTime + 1e-9) return;
+      const node = NODES[r.node_id]; if (!node) return;
+      const p = toPx(node.x_km, node.y_km);
+      ctx.beginPath(); ctx.arc(p.x, p.y, R + 8 * vs, 0, Math.PI * 2);
+      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2 * vs; ctx.setLineDash([3 * vs, 3 * vs]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#f59e0b"; ctx.font = "bold " + Math.round(14 * vs) + "px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("⟳", p.x, p.y - R - 6 * vs);
+    });
+  });
+
+  // hover tooltip
+  if (mouse.node && NODES[mouse.node]) {
+    const n = NODES[mouse.node];
+    const p = toPx(n.x_km, n.y_km);
+    let lines;
+    const s = STATION_BY_NODE[n.id];
+    if (s) {
+      lines = [s.id + "  ·  " + (s.kind || "station"), "node: " + n.id,
+        "available: " + liveAvailable(s.id, simTime), "target: " + s.target,
+        "balance: " + (liveAvailable(s.id, simTime) - s.target)];
+    } else {
+      lines = [n.id, "Intersection — node without a parking station"];
+    }
+    ctx.font = "12px sans-serif";
+    const wid = Math.max.apply(null, lines.map(l => ctx.measureText(l).width)) + 18, hei = lines.length * 17 + 12;
+    let bx = p.x + 16, by = p.y - hei - 10;
+    if (bx + wid > w) bx = p.x - wid - 16;
+    if (by < 6) by = p.y + 18;
+    ctx.fillStyle = col.surface; ctx.strokeStyle = col.border; ctx.lineWidth = 1; ctx.globalAlpha = 0.97;
+    roundRectPath(ctx, bx, by, wid, hei, 9); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = col.text; ctx.textAlign = "left";
+    lines.forEach((l, i2) => ctx.fillText(l, bx + 9, by + 19 + i2 * 17));
+  }
+}
+
+let drawError = "";
+function draw() {
+  try { drawInner(); }
+  catch (e) {
+    drawError = e.message;
+    try {
+      ctx.fillStyle = "#b91c1c"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("draw error: " + e.message, 16, 46);
+    } catch (e2) { /* ignore */ }
+  }
+}
+
+/* ------------------------------ UI ------------------------------ */
+function fmt(v, d) { return Number(v).toFixed(d); }
+function updateUI() {
+  updateLivePanel();
+  document.getElementById("lbl-time").textContent = fmt(simTime, 1);
+  const m = simResult.ok ? simResult.metrics : null;
+
+  if (m) {
+    document.getElementById("m-complete").textContent = m.complete ? "✓ yes" : "✗ no";
+    document.getElementById("m-complete").style.color = m.complete ? "var(--green)" : "var(--red)";
+    document.getElementById("m-complete-sub").textContent = m.complete ? "unmet 0 · all served · empty" : "check unmet / unserved / load";
+    document.getElementById("m-makespan").textContent = fmt(m.makespan_minutes, 1) + " min";
+    document.getElementById("m-dist").textContent = fmt(m.distance_km, 2) + " km";
+    document.getElementById("m-unmet").textContent = m.unmet_target;
+    document.getElementById("m-unmet-sub").textContent = "coverage " + fmt(m.target_coverage * 100, 0) + "%";
+    document.getElementById("m-reroutes").textContent = m.reroute_count;
+    showError(null);
+  } else {
+    ["m-complete", "m-makespan", "m-dist", "m-unmet", "m-reroutes"].forEach(id => { document.getElementById(id).textContent = "—"; });
+    showError(simResult.error === "no case loaded"
+      ? "No case loaded — choose a Case JSON file."
+      : simResult.error === "no solution loaded"
+      ? "No solution loaded — choose a Solution JSON file."
+      : "Infeasible solution: " + simResult.error);
+  }
+  const liveMakespan = Object.values(simResult.states || {}).reduce((mx, st) => {
+    const last = st.traversals.length ? st.traversals[st.traversals.length - 1].arrive_minute : 0; return Math.max(mx, last);
+  }, 0);
+  document.getElementById("m-makespan-sub").textContent = (liveEngine ? "Elapsed: " + fmt(simTime, 1) : "Route: " + fmt(liveMakespan, 1)) + " min";
+
+  // allocation plan
+  const alloc = document.getElementById("alloc-plan");
+  const routes = (solutionData && solutionData.routes) || [];
+  if (!routes.length) { alloc.innerHTML = '<div class="empty-note">No plan (empty solution).</div>'; }
+  else {
+    alloc.innerHTML = routes.map((r, i) => {
+      const zones = (r.stops || []).map(s => escapeHtml(s.station_id));
+      return '<div class="alloc-row"><span class="alloc-van" style="color:' + truckColor(i) + '">' + escapeHtml(r.truck_id) + '</span>' +
+        '<span class="alloc-zones">' + (zones.length ? zones.join(" → ") : "—") + '</span></div>';
+    }).join("");
+  }
+
+  // route sheets with legs and travel times
+  const container = document.getElementById("route-sheets");
+  const trucksList = (caseData && caseData.trucks) || [];
+  if (!trucksList.length) { container.innerHTML = '<div class="empty-note">No case/solution loaded.</div>'; return; }
+  container.innerHTML = trucksList.map((t, i) => {
+    const st = simResult.states && simResult.states[t.id];
+    const color = truckColor(i);
+    if (!st || !st.visits.length) {
+      return '<div class="van-box" style="border-color:' + color + '"><div class="van-header"><span>' + escapeHtml(t.id) +
+        '</span><span>—</span></div><div class="empty-note">No route (idle van). start: ' + escapeHtml(t.start_node_id) + '</div></div>';
+    }
+    const activeIdx = truckActiveIndex(st, simTime);
+    let prevCount = 0;
+    const rows = st.visits.map((v, k) => {
+      const cls = k === activeIdx ? "step-active" : (k < activeIdx ? "step-done" : "");
+      const act = v.pickup ? "+" + v.pickup : ("−" + v.drop);
+      const kind = v.pickup ? "pickup" : "drop";
+      const legEdges = st.traversals.slice(prevCount, v.edges_traversed);
+      const legMin = legEdges.reduce((s, tv) => s + (tv.arrive_minute - tv.depart_minute), 0);
+      const legKm = legEdges.reduce((s, tv) => s + (EDGES[tv.edge_id] ? EDGES[tv.edge_id].distance_km : 0), 0);
+      prevCount = v.edges_traversed;
+      const pathTxt = legEdges.map(tv => {
+        const e = EDGES[tv.edge_id]; const mins = e ? (tv.arrive_minute - tv.depart_minute) : 0;
+        return (e ? escapeHtml(e.from) + "→" + escapeHtml(e.to) : escapeHtml(tv.edge_id)) + " (" + fmt(mins, 1) + "m)";
+      }).join("  ");
+      const legHtml = legEdges.length ? '<div class="leg">via ' + pathTxt + ' · ' + fmt(legMin, 1) + ' min / ' + fmt(legKm, 2) + ' km</div>' : '';
+      return '<div><span class="' + cls + '">' + escapeHtml(v.station_id) + '  ' + act + ' (' + kind + ')  at ' + fmt(v.at_minute, 1) + 'm</span></div>' + legHtml;
+    }).join("");
+    const rrs = st.reroutes.length ? '<span class="reroute-note"> · ⟳ reroutes: ' + st.reroutes.length + '</span>' : '';
+    const uns = st.unserved_stops.length ? '<span style="color:var(--red)"> · ⛔ unserved: ' + st.unserved_stops.map(escapeHtml).join(",") + '</span>' : '';
+    return '<div class="van-box" style="border-color:' + color + '">' +
+      '<div class="van-header"><span>' + escapeHtml(t.id) + ' (load ' + truckLoad(st, simTime) + '/' + t.capacity + ')</span>' +
+      '<span>' + fmt(st.minutes, 1) + ' min</span></div>' +
+      '<div class="van-sub">start ' + escapeHtml(t.start_node_id) + ' · distance ' + fmt(st.distance_km, 2) + ' km' + rrs + uns + '</div>' +
+      '<div class="step-list">' + rows + '</div></div>';
+  }).join("");
+}
+function showError(msg) {
+  const el = document.getElementById("err-box");
+  if (!msg) { el.style.display = "none"; el.textContent = ""; return; }
+  el.textContent = "⚠ " + msg; el.style.display = "block";
+}
+
+/* ------------------------------ view controls ------------------------------ */
+function zoomAt(factor, mx, my) {
+  const cx = canvas.clientWidth / 2, cy = canvas.clientHeight / 2;
+  const ns = clamp(view.scale * factor, 0.25, 10), k = ns / view.scale;
+  view.panX = (mx - cx) * (1 - k) + k * view.panX;
+  view.panY = (my - cy) * (1 - k) + k * view.panY;
+  view.scale = ns; draw();
+}
+function resetView() { view = { scale: 1, panX: 0, panY: 0 }; draw(); }
+
+/* ------------------------------ loop ------------------------------ */
+function loop(ts) {
+  if (lastTs === null) lastTs = ts;
+  const dtSec = Math.min(0.1, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (isRunning) {
+    const speed = parseFloat(document.getElementById("sel-speed").value) || 1;
+    if (liveEngine) {
+      try { liveEngine.advanceTo(liveEngine.time + Math.min(2, dtSec * speed)); syncLive(); }
+      catch (err) { stopLiveError(err); }
+    } else simTime += Math.min(2, dtSec * speed);
+    const makespan = simResult.ok ? simResult.metrics.makespan_minutes : 0;
+    if (liveEngine ? (liveEngine.finished || !!liveError) : simTime >= makespan) { if (!liveEngine) simTime = makespan; isRunning = false; document.getElementById("btn-play").textContent = "✔ Done"; }
+    updateUI();
+    if (liveError) showError("Live run: " + liveError);
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ------------------------------ interaction ------------------------------ */
+function distToSeg(p, v, w) {
+  const l2 = (v.x - w.x) * (v.x - w.x) + (v.y - w.y) * (v.y - w.y);
+  if (l2 === 0) return Math.hypot(p.x - v.x, p.y - v.y);
+  const t = clamp(((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2, 0, 1);
+  return Math.hypot(p.x - (v.x + t * (w.x - v.x)), p.y - (v.y + t * (w.y - v.y)));
+}
+canvas.addEventListener("mousedown", (e) => {
+  if (e.button !== 0) return;
+  drag.active = true; drag.moved = false; drag.sx = e.clientX; drag.sy = e.clientY;
+  drag.panX = view.panX; drag.panY = view.panY; canvas.classList.add("grabbing");
+});
+window.addEventListener("mousemove", (e) => {
+  if (!drag.active) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+  view.panX = drag.panX + dx; view.panY = drag.panY + dy; draw();
+});
+window.addEventListener("mouseup", () => { if (drag.active) { drag.active = false; canvas.classList.remove("grabbing"); } });
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - rect.left, e.clientY - rect.top);
+}, { passive: false });
+canvas.addEventListener("click", (e) => {
+  if (drag.moved) { drag.moved = false; return; }
+  if (!liveEngine || liveError) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const toPx = getTransform().toPx;
+  let best = null, bestD = 12;
+  ROADPAIRS.forEach(pair => {
+    const a = NODES[pair.a], b = NODES[pair.b]; if (!a || !b) return;
+    const p1 = toPx(a.x_km, a.y_km), p2 = toPx(b.x_km, b.y_km);
+    const d = distToSeg({ x: mx, y: my }, p1, p2);
+    if (d < bestD) { bestD = d; best = pair; }
+  });
+  if (best) handleLiveClosure(best.ids);
+});
+canvas.addEventListener("dblclick", () => resetView());
+canvas.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - rect.left; mouse.y = e.clientY - rect.top;
+  const toPx = getTransform().toPx;
+  const R = baseRadius() * view.scale + 6;
+  let nearest = null, nd = R + 8;
+  Object.values(NODES).forEach(n => {
+    const p = toPx(n.x_km, n.y_km);
+    const d = Math.hypot(mouse.x - p.x, mouse.y - p.y);
+    if (d < nd) { nd = d; nearest = n.id; }
+  });
+  mouse.node = nearest;
+});
+canvas.addEventListener("mouseleave", () => { mouse.node = null; });
+
+document.getElementById("btn-play").onclick = () => {
+  const makespan = simResult.ok ? simResult.metrics.makespan_minutes : 0;
+  if (!isRunning && simTime >= makespan) simTime = 0;
+  isRunning = !isRunning; lastTs = null;
+  document.getElementById("btn-play").textContent = isRunning ? "⏸ Pause" : "▶ Start";
+};
+document.getElementById("btn-reset").onclick = () => { if (liveEngine) { activateLive(); return; } simTime = 0; isRunning = false; lastTs = null; document.getElementById("btn-play").textContent = "▶ Start"; updateUI(); draw(); };
+document.getElementById("sel-theme").onchange = (e) => { themeMode = e.target.value; applyTheme(); };
+document.getElementById("vc-in").onclick = () => zoomAt(1.25, canvas.clientWidth / 2, canvas.clientHeight / 2);
+document.getElementById("vc-out").onclick = () => zoomAt(1 / 1.25, canvas.clientWidth / 2, canvas.clientHeight / 2);
+document.getElementById("vc-fit").onclick = () => resetView();
+function toggleFocus() { document.body.classList.toggle("focus"); requestAnimationFrame(() => { resizeCanvas(); draw(); }); }
+document.getElementById("btn-focus").onclick = () => toggleFocus();
+document.getElementById("btn-show-ui").onclick = () => toggleFocus();
+document.getElementById("in-case").onchange = (e) => {
+  const file = e.target.files.item(0); if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => { try { caseData = JSON.parse(ev.target.result); initSim(); resetView(); } catch (err) { showError("Failed to read case JSON: " + err.message); } };
+  reader.readAsText(file); e.target.value = "";
+};
+document.getElementById("in-sol").onchange = (e) => {
+  const file = e.target.files.item(0); if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => { try { const parsed = JSON.parse(ev.target.result); solutionData = parsed.routes ? parsed : { routes: parsed }; solutionName = file.name; initSim(); } catch (err) { showError("Failed to read solution JSON: " + err.message); } };
+  reader.readAsText(file); e.target.value = "";
+};
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); document.getElementById("btn-play").click(); }
+  else if (e.key === "r" || e.key === "R") { document.getElementById("btn-reset").click(); }
+  else if (e.key === "+" || e.key === "=") { zoomAt(1.25, canvas.clientWidth / 2, canvas.clientHeight / 2); }
+  else if (e.key === "-" || e.key === "_") { zoomAt(1 / 1.25, canvas.clientWidth / 2, canvas.clientHeight / 2); }
+  else if (e.key === "0") { resetView(); }
+  else if (e.key === "h" || e.key === "H") { toggleFocus(); }
+});
+window.addEventListener("resize", () => { resizeCanvas(); draw(); });
+
+
+/* Role 4: live bridge. The inherited evaluateV2 remains static verification only. */
+function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function selectedRouter() { return window.teamRouter || ScooterLive.demoRouter; }
+function selectedEngine() { return window.teamSimulation || ScooterLive.LiveSimulation; }
+function stopLiveError(err) {
+  isRunning = false; liveError = err.message;
+  document.getElementById("btn-play").textContent = "▶ Start";
+  showError("Live run: " + liveError);
+}
+function activateLive() {
+  isRunning = false; liveEngine = null; liveView = null; liveError = "";
+  closureFeedback.textContent = "";
+  try {
+    if (!caseData || !solutionData) throw Error("Load a Case JSON and a Solution JSON first.");
+    ensureCoords(caseData); buildGraph(caseData);
+    const Engine = selectedEngine();
+    liveEngine = new Engine(caseData, solutionData, selectedRouter());
+    simTime = 0; lastTs = null; prevSimTime = -0.001; activeActions = [];
+    document.getElementById("btn-play").textContent = "▶ Start";
+    document.getElementById("lbl-case").textContent = caseData.id;
+    document.getElementById("lbl-solution").textContent = solutionName;
+    document.getElementById("lbl-period").textContent = caseData.period;
+    document.getElementById("lbl-deadline").textContent = caseData.deadline_minutes;
+    syncLive(); applyTheme();
+  } catch (err) { stopLiveError(err); }
+}
+function syncLive() {
+  simTime = liveEngine.time;
+  liveView = liveEngine.forecast();
+  // Only past and currently observed closures influence this forecast.
+  simResult = {ok: true, states: liveView.states, stations: idx(caseData.stations), metrics: liveView.metrics()};
+  for (const [id, st] of Object.entries(simResult.states)) st.reroutes = liveEngine.states[id].reroutes;
+  simResult.metrics.reroute_count = liveEngine.metrics().reroute_count;
+  effectiveEvents = liveEngine.closures;
+  buildTimelines(); updateUI(); draw();
+}
+function loadLiveDemo(automatic) {
+  const demo = JSON.parse(JSON.stringify(ROLE4_DEMOS[scenarioSelect.value]));
+  caseData = demo.caseData;
+  if (!automatic) caseData.events = [];
+  solutionData = demo.solution;
+  solutionName = "planner.py · " + caseData.id;
+  document.getElementById("sel-speed").value = caseData.nodes.length <= 5 ? "1" : "5";
+  activateLive(); resetView();
+}
+function handleLiveClosure(ids) {
+  if (liveEngine.time <= 0) {
+    closureFeedback.textContent = "Use Step +1 min or start the simulation first.";
+    return;
+  }
+  try {
+    ScooterLive.ensureRoadIsFree(liveEngine.states, ids);
+    liveEngine.closeRoad(ids);
+    closureFeedback.textContent = "";
+  } catch (err) {
+    closureFeedback.textContent = err.message;
+    return;
+  }
+  try {
+    syncLive();
+  } catch (err) { stopLiveError(err); }
+}
+function updateLivePanel() {
+  const live = !!liveEngine, finished = live && liveEngine.finished;
+  document.getElementById("btn-play").disabled = !!liveError;
+  document.getElementById("metrics-heading").textContent = live && !finished ? "2 · Forecast with known closures" : "2 · Final metrics";
+  document.getElementById("live-status").textContent = live ? (finished ? "Live run finished" : "Live run · t=" + fmt(liveEngine.time, 2)) + " · " + selectedRouter().name : "Verify JSON · evaluator router";
+  document.getElementById("btn-step").disabled = !live || finished || !!liveError;
+  const closeButton = document.getElementById("btn-close");
+  closeButton.hidden = !EDGES.X_D || !EDGES.D_X;
+  closeButton.disabled = !live || finished || liveEngine.time <= 0 || liveEngine.closed.has("X_D") || !!liveError;
+  document.getElementById("btn-export").disabled = !finished || !liveEngine.metrics().complete || !!liveError;
+  const log = document.getElementById("live-log");
+  log.replaceChildren();
+  if (!live) return;
+  const rows = liveEngine.log.slice(-40);
+  for (const item of rows) {
+    let message = "";
+    if (item.type === "closure") message = "Road closure: " + item.edge_ids.join(", ");
+    if (item.type === "reroute") message = item.truck_id + " at " + item.node_id + ": " + item.old_edge_ids.join(" → ") + " ⇒ " + (item.new_edge_ids === null ? "no path" : item.new_edge_ids.join(" → "));
+    if (item.type === "finish_edge") message = item.truck_id + " finishes occupied edge " + item.edge_id + " until t=" + item.arrive_minute;
+    if (item.type === "stop") message = item.truck_id + " · " + item.station_id + " · drop " + item.drop + ", pickup " + item.pickup + " · load " + item.load_after;
+    if (item.type === "unreachable") message = item.truck_id + ": no path to " + item.station_id;
+    if (item.type === "deadline") message = item.truck_id + ": next edge exceeds the deadline";
+    const row = document.createElement("div"); row.textContent = "t=" + fmt(item.at_minute, 2) + " · " + message; log.append(row);
+  }
+  const actual = liveEngine.metrics();
+  const row = document.createElement("p"); row.textContent = "Current: deficit " + actual.unmet_target + ", travelled " + fmt(actual.distance_km, 2) + " km. " + (finished ? "Final metrics." : "Figures below are forecasts; future closures are still unknown."); log.prepend(row);
+}
+function downloadJson(name, data) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}));
+  const link = document.createElement("a"); link.href = url; link.download = name; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+scenarioSelect.onchange = () => loadLiveDemo(false);
+document.getElementById("btn-demo").onclick = () => loadLiveDemo(false);
+document.getElementById("btn-auto-demo").onclick = () => loadLiveDemo(true);
+document.getElementById("btn-live").onclick = activateLive;
+document.getElementById("btn-static").onclick = initSim;
+document.getElementById("btn-step").onclick = () => {
+  isRunning = false; document.getElementById("btn-play").textContent = "▶ Start";
+  try { liveEngine.advanceTo(liveEngine.time + 1); syncLive(); } catch (err) { stopLiveError(err); }
+};
+document.getElementById("btn-close").onclick = () => handleLiveClosure(["X_D", "D_X"]);
+document.getElementById("btn-export").onclick = () => {
+  try { downloadJson("role4-run.json", {caseData: liveEngine.exportCase(), solution: liveEngine.exportSolution(), metrics: liveEngine.metrics(), events: liveEngine.log, router: selectedRouter().name}); }
+  catch (err) { stopLiveError(err); }
+};
+
+/* ------------------------------ boot ------------------------------ */
+(function boot() {
+  try {
+    resizeCanvas();
+    loadLiveDemo(false);
+  } catch (err) {
+    showError("Init error: " + err.message);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
