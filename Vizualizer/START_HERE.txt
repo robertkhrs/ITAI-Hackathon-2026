@@ -1,8 +1,12 @@
 ROLE 4 — VISUALIZER AND LIVE DEMO
 
 1. Open Vizualizer/role4_demo.html in a normal browser.
-2. Click Step +1 min, Close X–D, then Step +1 min again.
-3. Observe the X_C → C_D detour. Click Start to finish: 8 min, 4.90 km, zero deficit.
+2. Select Small, Medium, or Hard in Scenario. Each selection starts a new manual run with the planner's stops.
+3. For Small, click Step +1 min, click the X–D road, then click Step +1 min again.
+4. Observe the X_C → C_D detour. Click Start to finish in 8 min, with 4.90 km and zero deficit.
+5. To try the benchmark's automatic closures for the selected scenario, click Scheduled demo.
+
+Click an unoccupied road during a live run to close both directions at the current time. If a van is on it, wait for the van to leave.
 
 See Vizualizer/ROLE4_DEMO.md for the presentation script, contribution explanation, integration contracts, and verification commands.
 
@@ -10,6 +14,6 @@ The demo uses an explicitly labelled Demo Dijkstra router and a demonstration ru
 
 All role 4 changes are in Vizualizer/. Preserve newer team changes outside that directory.
 
-Verified: 15 live-runtime tests, 12 benchmark tests, all 1000 cases completed with no evaluator discrepancies, browser playback, and actual-path export.
+Run the checks in ROLE4_DEMO.md to verify live playback, closures, and actual-path export.
 
 Branch: feat/visualizer-live-demo. Merge through a reviewed Pull Request into main.

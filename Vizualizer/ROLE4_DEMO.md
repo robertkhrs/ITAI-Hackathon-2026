@@ -8,7 +8,7 @@ The main branch used for this change does not contain the separate routing and s
 
 Open `role4_demo.html` in a normal browser. No internet connection, server, or Python installation is needed for the presentation. The file embeds the current HTML, JavaScript modules, and demo inputs.
 
-For development, open `vizualizator.html` with `live_engine.js` and `demo_data.js` alongside it. Rebuild the standalone version after editing:
+For development, open `vizualizator.html` with `live_engine.js` and `demo_data.js` alongside it. The build regenerates the embedded stop plans using `planner.py`:
 
 ```bash
 python3 Vizualizer/build_demo.py
@@ -16,14 +16,22 @@ python3 Vizualizer/build_demo.py
 
 ## Presentation script: 60–90 seconds
 
-1. Click **Manual demo**. Stations A and B have six surplus scooters each; D needs 12. The case contains 150 scooters and two initially empty vans with capacity 10. Instant loading at t=0 is already recorded in the log.
+1. Select **Small · 2 vans**. Stations A and B have six surplus scooters each, and D needs 12. The case contains 150 scooters and two initially empty vans with capacity 10. Instant loading at t=0 appears in the log.
 2. Show the assignments: `v0: a → d`, `v1: b → d`. Each van carries six scooters. Before the closure, the forecast is four minutes and 3.5 km; v0 plans to use X–D.
-3. Click **Step +1 min**, then **Close X–D**. The closure is injected at the current time. Neither time, cargo, nor completed actions are reset.
+3. Click **Step +1 min**, then click the X–D road on the map. The closure takes effect at the current time and preserves cargo and completed actions.
 4. Click **Step +1 min** again. At t=2, v0 reaches X. The log shows `X_D ⇒ X_C → C_D`, and the map shows the detour and dashed previous remaining path. Its load stays 6/10.
 5. Click **Start**, or step six more times. v1 delivers six scooters at t=3; v0 delivers six at t=8. Final result: Complete yes, zero deficit, empty vans, eight minutes, 4.90 km, and one reroute.
 6. Click **Download result** to export the case, actual `edge_ids`, metrics, and event log. Solution export requires a complete solution; it does not silently truncate unfinished journeys.
 
-**Scheduled demo** uses the benchmark's original closure at t=1. Start playback or step forward; no manual closure is needed. Clicking any road in live mode closes both directions at the current time. A van already on a closing edge finishes it before routing from the next node. Closures persist until a new run; Reset restores the original scenario.
+The **Scenario** selector starts a fresh manual run. **Scheduled demo** reloads the selected scenario with its benchmark closures. **Manual demo** removes those scheduled events, and **Reset** restarts the current mode.
+
+| Scenario | Manual road to click at t=1 | Reroute | Final time | Distance |
+|---|---|---|---:|---:|
+| Small (`edge_closure_detour`) | X–D | `v0` at t=2.00 | 8.00 min | 4.90 km |
+| Medium (`medium_evening_s98`) | n006–n007 | `v2` at t=2.54 | 56.12 min | 48.77 km |
+| Hard (`hard_evening_s45`) | n050–n051 | `v2` at t=2.10 | 107.51 min | 142.99 km |
+
+Clicking a road during a live run closes both directions at the current time. If a van occupies either direction, the road stays open and the demo shows which van is on it. If a scheduled benchmark event closes an occupied edge, the van finishes that traversal and routes from the next node.
 
 Until execution finishes, the metrics card is a forecast using only known closures. Actual current deficit and travelled distance appear above the event log. Future scheduled closures do not influence this forecast. Final metrics replace the forecast when the run finishes.
 
@@ -57,7 +65,7 @@ The built-in adapter implements Dijkstra on the directed graph. It minimizes tra
 
 `window.teamSimulation` can replace `ScooterLive.LiveSimulation`. Its constructor accepts `(caseData, solution, router)`. Required properties are `time`, `states`, `stock`, `log`, `closed`, `closures`, and `finished`. Required methods are `advanceTo(t)`, `closeRoad(edgeIds)`, `forecast()`, `metrics()`, `exportCase()`, and `exportSolution()`. State formats are documented by `live_engine.js`.
 
-The demonstration runtime preserves completed stops, travelled edges, and cargo. A closure at a junction applies before the next departure. A closure on an occupied edge allows that traversal to finish. If no path exists, the van remains at the reached node, retains its cargo, and reports an incomplete result. Global reassignment between vans is outside this runtime's scope.
+The demonstration runtime preserves completed stops, travelled edges, and cargo. A scheduled closure at a junction applies before the next departure. If no path exists, the van remains at the reached node, retains its cargo, and reports an incomplete result. Global reassignment between vans is outside this runtime's scope.
 
 ## Reproduce verification
 

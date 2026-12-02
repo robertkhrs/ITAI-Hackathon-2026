@@ -43,9 +43,19 @@ test('manual closure keeps completed actions, active edge and cargo', () => {
   engine.advanceTo(180); metricsMatch(engine.metrics(), {complete:true,unmet_target:0,distance_km:4.9,makespan_minutes:8});
   metricsMatch(engine.metrics(), evaluate(engine.exportCase(), engine.exportSolution()));
 });
-test('closing the occupied edge allows completion', () => {
+test('a map road cannot be manually closed until the van leaves it', () => {
   const [caseData, solution] = load('edge_closure_detour'); caseData.events = [];
-  const engine = new LiveSimulation(caseData, solution).advanceTo(1).closeRoad(['A_X','X_A']);
+  const engine = new LiveSimulation(caseData, solution).advanceTo(1);
+  const road = ['X_A', 'A_X'];
+  const before = JSON.stringify({states:engine.states, log:engine.log, stock:engine.stock});
+  assert.throws(() => engine.closeRoad(road), /occupied by v0/);
+  assert.equal(engine.time, 1);
+  assert.equal(JSON.stringify({states:engine.states, log:engine.log, stock:engine.stock}), before);
+  assert.deepEqual([...engine.closed], []);
+  assert.deepEqual(engine.closures, []);
+  engine.advanceTo(2).closeRoad(road);
+  assert.deepEqual([...engine.closed], road);
+  assert.equal(engine.closures[0].at_minute, 2);
   engine.advanceTo(180); assert.equal(engine.states.v0.edge_ids[0], 'A_X'); assert.equal(engine.metrics().complete, true);
   metricsMatch(engine.metrics(), evaluate(engine.exportCase(), engine.exportSolution()));
 });

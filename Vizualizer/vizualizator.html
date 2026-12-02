@@ -167,6 +167,7 @@
   .live-buttons button {font-size:14px; padding:9px;}
   #live-log {font-size:14px; line-height:1.5; max-height:220px; overflow:auto; overflow-wrap:anywhere;}
   #live-status {font-size:14px; font-weight:700; color:var(--accent);}
+  #closure-feedback {color:var(--amber); font-size:14px; line-height:1.5;}
   @media(max-width:850px) {body {display:block; overflow:auto;} #canvas-wrap {height:65vh; min-height:420px;} #sidebar {width:100%; height:auto; box-sizing:border-box;} #topbar {flex-wrap:wrap;} }
 </style>
 </head>
@@ -216,7 +217,14 @@
   <div class="card">
     <h3>Live demo · role 4</h3>
     <div id="live-status" role="status">Loading</div>
-    <p class="live-note">Demo Dijkstra is the built-in adapter. Team routing and simulation modules can be connected separately. Closures apply at the current time; vans finish any edge already entered.</p>
+    <p class="live-note">
+      <label for="sel-scenario">Scenario</label>
+      <select id="sel-scenario">
+        <option value="edge_closure_detour">Small · 2 vans</option>
+        <option value="medium_evening_s98">Medium · 3 vans</option>
+        <option value="hard_evening_s45">Hard · 5 vans</option>
+      </select>
+    </p>
     <div class="live-buttons">
       <button id="btn-demo">Manual demo</button>
       <button id="btn-auto-demo" class="secondary">Scheduled demo</button>
@@ -226,7 +234,8 @@
       <button id="btn-close">Close X–D</button>
       <button id="btn-export" class="secondary">Download result</button>
     </div>
-    <p class="live-note">Live mode routes the loaded stops through the adapter. Verify JSON preserves explicit edge_ids. Click a road to close both directions. Dashed lines show the previous remaining path.</p>
+    <p class="live-note">Advance the live run, then click an unoccupied road to close both directions. Dashed lines show the previous remaining path.</p>
+    <div id="closure-feedback" role="status"></div>
     <div id="live-log" aria-label="Event log"></div>
   </div>
   <div class="card">
@@ -573,7 +582,6 @@ let solutionData = null;
 let solutionName = "—";
 let simResult = { ok: false, error: "not built", states: {} };
 let effectiveEvents = [];
-let manualClosures = [];
 let stationTimeline = {};
 let simTime = 0, isRunning = false, lastTs = null;
 let prevSimTime = -0.001, activeActions = [];
@@ -584,13 +592,10 @@ let mouse = { x: -1, y: -1, node: null };
 
 const canvas = document.getElementById("map");
 const ctx = canvas.getContext("2d");
+const scenarioSelect = document.getElementById("sel-scenario");
+const closureFeedback = document.getElementById("closure-feedback");
 
 /* ------------------------------ build / simulate ------------------------------ */
-function buildEvents() {
-  const ev = (caseData.events || []).map(e => ({ at_minute: e.at_minute, edge_ids: [...e.edge_ids] }));
-  manualClosures.forEach(id => ev.push({ at_minute: 0.001, edge_ids: [id] }));
-  return ev.sort((a, b) => a.at_minute - b.at_minute);
-}
 function buildTimelines() {
   stationTimeline = {};
   ((caseData && caseData.stations) || []).forEach(s => { stationTimeline[s.id] = []; });
@@ -626,7 +631,7 @@ function rebuild() {
       if (!solutionData) {
         simResult = { ok: false, error: "no solution loaded", states: {}, stations: {} };
       } else {
-        effectiveEvents = buildEvents();
+        effectiveEvents = [...(caseData.events || [])].sort((a, b) => a.at_minute - b.at_minute);
         simResult = evaluateV2(caseData, solutionData, effectiveEvents);
       }
       buildTimelines();
@@ -636,9 +641,9 @@ function rebuild() {
   }
   updateUI(); draw();
 }
-function initSim(resetManual) {
+function initSim() {
   liveEngine = null; liveView = null; liveError = "";
-  if (resetManual) manualClosures = [];
+  closureFeedback.textContent = "";
   simTime = 0; isRunning = false; lastTs = null; prevSimTime = -0.001; activeActions = [];
   document.getElementById("btn-play").textContent = "▶ Start";
   document.getElementById("lbl-case").textContent = caseData ? (caseData.id || "custom") : "—";
@@ -1074,6 +1079,7 @@ canvas.addEventListener("wheel", (e) => {
 }, { passive: false });
 canvas.addEventListener("click", (e) => {
   if (drag.moved) { drag.moved = false; return; }
+  if (!liveEngine || liveError) return;
   const rect = canvas.getBoundingClientRect();
   const mx = e.clientX - rect.left, my = e.clientY - rect.top;
   const toPx = getTransform().toPx;
@@ -1084,14 +1090,7 @@ canvas.addEventListener("click", (e) => {
     const d = distToSeg({ x: mx, y: my }, p1, p2);
     if (d < bestD) { bestD = d; best = pair; }
   });
-  if (!best) return;
-  if (liveEngine) { handleLiveClosure(best.ids); return; }
-  const already = best.ids.every(id => manualClosures.includes(id));
-  if (already) manualClosures = manualClosures.filter(id => best.ids.indexOf(id) < 0);
-  else best.ids.forEach(id => { if (manualClosures.indexOf(id) < 0) manualClosures.push(id); });
-  simTime = 0; isRunning = false; lastTs = null;
-  document.getElementById("btn-play").textContent = "▶ Start";
-  rebuild();
+  if (best) handleLiveClosure(best.ids);
 });
 canvas.addEventListener("dblclick", () => resetView());
 canvas.addEventListener("mousemove", (e) => {
@@ -1126,13 +1125,13 @@ document.getElementById("btn-show-ui").onclick = () => toggleFocus();
 document.getElementById("in-case").onchange = (e) => {
   const file = e.target.files.item(0); if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => { try { caseData = JSON.parse(ev.target.result); resetView(); initSim(true); } catch (err) { showError("Failed to read case JSON: " + err.message); } };
+  reader.onload = (ev) => { try { caseData = JSON.parse(ev.target.result); initSim(); resetView(); } catch (err) { showError("Failed to read case JSON: " + err.message); } };
   reader.readAsText(file); e.target.value = "";
 };
 document.getElementById("in-sol").onchange = (e) => {
   const file = e.target.files.item(0); if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => { try { const parsed = JSON.parse(ev.target.result); solutionData = parsed.routes ? parsed : { routes: parsed }; solutionName = file.name; initSim(false); } catch (err) { showError("Failed to read solution JSON: " + err.message); } };
+  reader.onload = (ev) => { try { const parsed = JSON.parse(ev.target.result); solutionData = parsed.routes ? parsed : { routes: parsed }; solutionName = file.name; initSim(); } catch (err) { showError("Failed to read solution JSON: " + err.message); } };
   reader.readAsText(file); e.target.value = "";
 };
 document.addEventListener("keydown", (e) => {
@@ -1157,12 +1156,13 @@ function stopLiveError(err) {
 }
 function activateLive() {
   isRunning = false; liveEngine = null; liveView = null; liveError = "";
+  closureFeedback.textContent = "";
   try {
     if (!caseData || !solutionData) throw Error("Load a Case JSON and a Solution JSON first.");
     ensureCoords(caseData); buildGraph(caseData);
     const Engine = selectedEngine();
     liveEngine = new Engine(caseData, solutionData, selectedRouter());
-    simTime = 0; lastTs = null; prevSimTime = -0.001; activeActions = []; manualClosures = [];
+    simTime = 0; lastTs = null; prevSimTime = -0.001; activeActions = [];
     document.getElementById("btn-play").textContent = "▶ Start";
     document.getElementById("lbl-case").textContent = caseData.id;
     document.getElementById("lbl-solution").textContent = solutionName;
@@ -1182,17 +1182,29 @@ function syncLive() {
   buildTimelines(); updateUI(); draw();
 }
 function loadLiveDemo(automatic) {
-  caseData = JSON.parse(JSON.stringify(ROLE4_DEMO.caseData));
+  const demo = JSON.parse(JSON.stringify(ROLE4_DEMOS[scenarioSelect.value]));
+  caseData = demo.caseData;
   if (!automatic) caseData.events = [];
-  solutionData = JSON.parse(JSON.stringify(ROLE4_DEMO.solution));
-  solutionName = "planner.py · edge_closure_detour";
-  document.getElementById("sel-speed").value = "1";
-  resetView(); activateLive();
+  solutionData = demo.solution;
+  solutionName = "planner.py · " + caseData.id;
+  document.getElementById("sel-speed").value = caseData.nodes.length <= 5 ? "1" : "5";
+  activateLive(); resetView();
 }
 function handleLiveClosure(ids) {
+  if (liveEngine.time <= 0) {
+    closureFeedback.textContent = "Use Step +1 min or start the simulation first.";
+    return;
+  }
   try {
-    if (liveEngine.time <= 0) { showError("Use Step +1 min or start the simulation first."); return; }
-    liveEngine.closeRoad(ids); syncLive();
+    ScooterLive.ensureRoadIsFree(liveEngine.states, ids);
+    liveEngine.closeRoad(ids);
+    closureFeedback.textContent = "";
+  } catch (err) {
+    closureFeedback.textContent = err.message;
+    return;
+  }
+  try {
+    syncLive();
   } catch (err) { stopLiveError(err); }
 }
 function updateLivePanel() {
@@ -1201,7 +1213,9 @@ function updateLivePanel() {
   document.getElementById("metrics-heading").textContent = live && !finished ? "2 · Forecast with known closures" : "2 · Final metrics";
   document.getElementById("live-status").textContent = live ? (finished ? "Live run finished" : "Live run · t=" + fmt(liveEngine.time, 2)) + " · " + selectedRouter().name : "Verify JSON · evaluator router";
   document.getElementById("btn-step").disabled = !live || finished || !!liveError;
-  document.getElementById("btn-close").disabled = !live || finished || !EDGES.X_D || liveEngine.time <= 0 || liveEngine.closed.has("X_D") || !!liveError;
+  const closeButton = document.getElementById("btn-close");
+  closeButton.hidden = !EDGES.X_D || !EDGES.D_X;
+  closeButton.disabled = !live || finished || liveEngine.time <= 0 || liveEngine.closed.has("X_D") || !!liveError;
   document.getElementById("btn-export").disabled = !finished || !liveEngine.metrics().complete || !!liveError;
   const log = document.getElementById("live-log");
   log.replaceChildren();
@@ -1225,10 +1239,11 @@ function downloadJson(name, data) {
   const link = document.createElement("a"); link.href = url; link.download = name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+scenarioSelect.onchange = () => loadLiveDemo(false);
 document.getElementById("btn-demo").onclick = () => loadLiveDemo(false);
 document.getElementById("btn-auto-demo").onclick = () => loadLiveDemo(true);
 document.getElementById("btn-live").onclick = activateLive;
-document.getElementById("btn-static").onclick = () => initSim(true);
+document.getElementById("btn-static").onclick = initSim;
 document.getElementById("btn-step").onclick = () => {
   isRunning = false; document.getElementById("btn-play").textContent = "▶ Start";
   try { liveEngine.advanceTo(liveEngine.time + 1); syncLive(); } catch (err) { stopLiveError(err); }

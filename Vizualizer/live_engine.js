@@ -8,6 +8,11 @@
   const EPS = 1e-9;
   const index = items => Object.fromEntries(items.map(item => [item.id, item]));
 
+  function ensureRoadIsFree(states, edgeIds) {
+    const van = Object.values(states).find(state => edgeIds.includes(state.active?.edge_id));
+    if (van) throw Error("Road occupied by " + van.truck_id + ". Try again after it leaves.");
+  }
+
   const demoRouter = {
     name: "Demo Dijkstra · replaceable adapter",
     path({caseData, source, target, closed}) {
@@ -90,7 +95,9 @@
     closeRoad(ids) {
       if (this.finished) throw Error("This run is finished. Start a new live run.");
       if (this.time <= 0) throw Error("Start the simulation first: closure time must be positive.");
-      this._close([...new Set(ids)], "manual");
+      const edges = [...new Set(ids)];
+      ensureRoadIsFree(this.states, edges);
+      this._close(edges, "manual");
       return this;
     }
     _path(state, target) {
@@ -202,7 +209,7 @@
     }
     exportCase() { return {...copy(this.caseData), events: this.closures.map(({at_minute, edge_ids}) => ({at_minute, edge_ids}))}; }
   }
-  const api = {LiveSimulation, demoRouter};
+  const api = {LiveSimulation, demoRouter, ensureRoadIsFree};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ScooterLive = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
