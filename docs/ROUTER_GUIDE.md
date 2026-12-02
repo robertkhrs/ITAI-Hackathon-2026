@@ -271,6 +271,8 @@ heap). In other words, it finds the **fastest** path and, on equal time, the
 **shortest** one. That is the fixed criterion: "time with traffic; if tied,
 fewer kilometres".
 
+![Traffic flips the fastest direction between periods](figures/ring_periods.png)
+
 ### Dijkstra (UCS)
 
 The primary algorithm. Labels are `(arrival_minute, distance_km)`, and an edge
@@ -350,6 +352,8 @@ plan = router.replan("X", ["D"], current_minute=2.0, closed=["X_D"])
 
 The `closed` argument is the simulator's current state: those roads are treated
 as closed from the start (statically). Case events keep their own minutes.
+
+![Closure detour on the control case](figures/detour_closure.png)
 
 The `reactive` strategy in `build_solution` works like the evaluator's automatic
 mode: at every edge it recomputes the path from the current node with the

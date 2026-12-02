@@ -14,8 +14,8 @@ used (standard library only).
 | Metrics match the evaluator | **1000/1000** (makespan and km, 1e-6 precision) |
 | Path cross-check against `benchmark.RoadGraph.path` | **24,000 checks, 0 mismatches** |
 | 9 reference cases | **9/9** match `expected` on time, distance and `complete` |
-| Full validation run | **19.3 s** for 1000 cases (including `greedy` and path checks) |
-| Building a solution (`build_solution`) | **3.0 ms** mean, p95 7.9 ms per case |
+| Full validation run | **≈19 s** for 1000 cases (including `greedy` and path checks) |
+| Building a solution (`build_solution`) | **3.0 ms** mean, p95 ≈8 ms per case |
 
 Per-case data: `reports/validation.json`.
 Reactive-strategy report: `reports/validation_reactive.json`.
@@ -68,6 +68,8 @@ Key closure scenarios:
   route switches to `X_C → C_D` (8 minutes, 3.4 km).
 * `edge_traffic_changes_path` — the evening weights (`X_D` = 10 min) change the
   route to the detour through `C`: 8 minutes, 3.4 km.
+
+![Control case edge_closure_detour](figures/detour_closure.png)
 
 `reroute_count` in the reference answers refers to the evaluator's automatic
 mode. When a solution contains explicit `edge_ids`, there is nothing to reroute
@@ -154,8 +156,8 @@ Report: `reports/validation_no_edges.json`.
 
 | Stage | Time |
 |---|---:|
-| Full 1000-case run (greedy + build + evaluator + path checks) | 19.3 s |
-| Building one solution (`anticipative`) | 3.0 ms mean, p95 7.9 ms |
+| Full 1000-case run (greedy + build + evaluator + path checks) | ≈19 s |
+| Building one solution (`anticipative`) | 3.0 ms mean, p95 ≈8 ms |
 | Building one solution (`reactive`, recompute per edge) | 11.6 ms mean, p95 33.2 ms |
 
 For comparison, `benchmark.greedy` itself takes longer on the corpus than our

@@ -274,7 +274,8 @@ class Router:
             expanded=result.expanded,
         )
 
-    def travel_cost(self, source: str, target: str, depart_minute: float = 0.0):
+    def travel_cost(self, source: str, target: str,
+                    depart_minute: float = 0.0) -> Optional[Tuple[float, float]]:
         """Adapter for ``planner.plan_routes(travel_cost=...)``.
 
         ``planner.py`` expects ``(minutes, kilometers)`` or ``None`` when the
