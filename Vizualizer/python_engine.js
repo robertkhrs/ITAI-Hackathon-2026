@@ -11,7 +11,7 @@
       this.states = {};
       this.closed = new Set();
       this.log = [];
-      this.name = "Python simulator · Dijkstra";
+      this.name = "Python simulator";
     }
 
     async request(action, data) {
@@ -35,6 +35,7 @@
     async initialize() {
       await this.request("start", {case: this.caseData, plan: this.plan});
       this.plan = this.result.plan;
+      this.name = "Python simulator · " + (this.result.algorithm === "astar" ? "A*" : "Dijkstra");
     }
 
     advanceTo(minute) { return this.request("advance", {minute}); }

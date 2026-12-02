@@ -14,7 +14,10 @@ from router import Case, CaseError, ClosureSchedule, Router, check_path, parse_p
 from router.model import EPS
 
 
-def plan_with_router(raw_case, algorithm="dijkstra"):
+DEFAULT_ALGORITHM = "astar"
+
+
+def plan_with_router(raw_case, algorithm=DEFAULT_ALGORITHM):
     """Ask the team planner for stops using travel costs on open roads."""
     from planner import plan_routes
 
@@ -55,7 +58,7 @@ class _Van:
 class Simulator:
     """Drive a v2 stop plan. The default mode only sees reported closures."""
 
-    def __init__(self, case, plan, *, mode="reactive", algorithm="dijkstra"):
+    def __init__(self, case, plan, *, mode="reactive", algorithm=DEFAULT_ALGORITHM):
         self.case = case if isinstance(case, Case) else Case.load(case)
         if mode not in ("reactive", "anticipative"):
             raise ValueError(f"Unknown simulation mode {mode!r}")

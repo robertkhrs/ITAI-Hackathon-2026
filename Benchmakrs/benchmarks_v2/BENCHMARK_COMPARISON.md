@@ -3,7 +3,7 @@
 ## Final Python demo
 
 Run the [integrated demo](../../Vizualizer/ROLE4_DEMO.md) with the Python planner,
-Dijkstra router and reactive simulator. The final run used the same 1,000
+A* router and reactive simulator. The final run used the same 1,000
 scenarios and checked the exported edges with the v2 evaluator.
 
 | Version | Complete | Total km | Mean makespan, min |
@@ -16,6 +16,8 @@ The final demo drove **34.79% fewer kilometers** and finished **7.19% earlier on
 ```bash
 python3 Benchmakrs/benchmarks_v2/compare_versions.py --final --output /tmp/itai-final
 ```
+
+Add `--algorithm dijkstra` to run the same comparison with Dijkstra.
 
 ## Comparison of pinned implementations
 
