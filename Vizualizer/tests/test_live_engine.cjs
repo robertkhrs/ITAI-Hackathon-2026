@@ -64,7 +64,7 @@ test('unreachable reports partial result without teleporting', () => {
   const engine = new LiveSimulation(caseData, solution).advanceTo(1).closeRoad(['X_D','X_C','X_A']);
   engine.advanceTo(180); assert.equal(engine.metrics().complete, false); assert.equal(engine.states.v0.node, 'X');
   assert.equal(engine.states.v0.load, 6); assert.deepEqual(engine.states.v0.unserved_stops, ['d']);
-  assert.throws(() => engine.exportSolution(), /только для полного/);
+  assert.throws(() => engine.exportSolution(), /requires a complete/);
 });
 test('invalid router path rejected', () => {
   const [caseData, solution] = load('edge_closure_detour');
@@ -74,11 +74,11 @@ test('rejects invalid quantities, times and zero-time closures', () => {
   const [caseData, solution] = load('edge_closure_detour');
   for (const value of [false, null, '', -1, 1.5]) {
     const invalid = structuredClone(solution); invalid.routes[0].stops[0].pickup = value;
-    assert.throws(() => new LiveSimulation(caseData, invalid), /Неверная остановка/);
+    assert.throws(() => new LiveSimulation(caseData, invalid), /Invalid stop/);
   }
   const invalidCase = structuredClone(caseData); invalidCase.edges[0].travel_minutes.morning = 0;
-  assert.throws(() => new LiveSimulation(invalidCase, solution), /Вес ребра/);
+  assert.throws(() => new LiveSimulation(invalidCase, solution), /Edge weights/);
   const engine = new LiveSimulation(caseData, solution);
-  assert.throws(() => engine.closeRoad(['X_D']), /положительным/);
+  assert.throws(() => engine.closeRoad(['X_D']), /positive/);
 });
 console.log(count + ' tests passed');
