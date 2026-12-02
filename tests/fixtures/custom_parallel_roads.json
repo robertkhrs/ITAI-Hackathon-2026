@@ -1,0 +1,123 @@
+{
+  "version": 2,
+  "id": "custom_parallel_roads",
+  "difficulty": "custom",
+  "period": "morning",
+  "day_type": "weekday",
+  "deadline_minutes": 180,
+  "synthetic": true,
+  "distance_model": "weighted_graph",
+  "nodes": [
+    {
+      "id": "s",
+      "x_km": 0,
+      "y_km": 0
+    },
+    {
+      "id": "t",
+      "x_km": 2,
+      "y_km": 0
+    },
+    {
+      "id": "p1",
+      "x_km": 1,
+      "y_km": 0.5
+    },
+    {
+      "id": "p2",
+      "x_km": 1,
+      "y_km": -0.5
+    }
+  ],
+  "edges": [
+    {
+      "id": "s_t",
+      "from": "s",
+      "to": "t",
+      "distance_km": 2.0,
+      "travel_minutes": {
+        "morning": 3,
+        "daytime": 3.0,
+        "evening": 5,
+        "night": 3.0
+      }
+    },
+    {
+      "id": "s_p1",
+      "from": "s",
+      "to": "p1",
+      "distance_km": 1.2,
+      "travel_minutes": {
+        "morning": 1.5,
+        "daytime": 2.0,
+        "evening": 2,
+        "night": 2.0
+      }
+    },
+    {
+      "id": "p1_t",
+      "from": "p1",
+      "to": "t",
+      "distance_km": 1.2,
+      "travel_minutes": {
+        "morning": 1.5,
+        "daytime": 2.0,
+        "evening": 2,
+        "night": 2.0
+      }
+    },
+    {
+      "id": "s_p2",
+      "from": "s",
+      "to": "p2",
+      "distance_km": 1.2,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 2.0,
+        "evening": 1,
+        "night": 2.0
+      }
+    },
+    {
+      "id": "p2_t",
+      "from": "p2",
+      "to": "t",
+      "distance_km": 1.2,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 2.0,
+        "evening": 1,
+        "night": 2.0
+      }
+    }
+  ],
+  "stations": [
+    {
+      "id": "s0",
+      "node_id": "s",
+      "available": 150,
+      "target": 130
+    },
+    {
+      "id": "s1",
+      "node_id": "t",
+      "available": 0,
+      "target": 20
+    }
+  ],
+  "trucks": [
+    {
+      "id": "v0",
+      "start_node_id": "s",
+      "capacity": 10,
+      "initial_load": 0
+    },
+    {
+      "id": "v1",
+      "start_node_id": "s",
+      "capacity": 10,
+      "initial_load": 0
+    }
+  ],
+  "events": []
+}
